@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Inventario — bodega{% endblock %}
+{% block page_title %}Inventario{% endblock %}
+{% block page_sub %}Catálogo de alimentos y productos para mascotas{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-secondary" href="{% url 'inventario:exportar_csv' %}">CSV</a>
+  {% if puede_gestionar %}
+    <a class="btn btn-secondary" href="{% url 'inventario:movimiento_nuevo' %}">+ Movimiento</a>
+    <a class="btn btn-primary" href="{% url 'inventario:producto_nuevo' %}">+ Nuevo producto</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="panel">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border-subtle);" class="filter-pills">
+      <a class="fpill {% if not linea_sel %}active{% endif %}" href="{% url 'inventario:productos' %}">Todo</a>
+      <a class="fpill {% if linea_sel == 'alimentos' %}active{% endif %}" href="{% url 'inventario:productos' %}?linea=alimentos">Alimentos</a>
+      <a class="fpill mascotas {% if linea_sel == 'mascotas' %}active{% endif %}" href="{% url 'inventario:productos' %}?linea=mascotas">Mascotas</a>
+    </div>
+    <form class="toolbar" method="get">
+      {% if linea_sel %}<input type="hidden" name="linea" value="{{ linea_sel }}">{% endif %}
+      <input class="grow" type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, SKU, proveedor o pasillo...">
+      <select name="categoria">
+        <option value="">Todas las categorías</option>
+        {% for c in categorias %}
+          <option value="{{ c.pk }}" {% if categoria_sel == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+        {% endfor %}
+      </select>
+      <select name="estado">
+        <option value="">Todos los estados</option>
+        <option value="alertas" {% if estado_sel == 'alertas' %}selected{% endif %}>Requieren reposición</option>
+        <option value="ok" {% if estado_sel == 'ok' %}selected{% endif %}>En stock</option>
+        <option value="bajo" {% if estado_sel == 'bajo' %}selected{% endif %}>Stock bajo</option>
+        <option value="agotado" {% if estado_sel == 'agotado' %}selected{% endif %}>Agotado</option>
+      </select>
+      <button class="btn btn-secondary" type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    {% if productos %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th>Stock</th>
+              <th class="num">Precio</th>
+              <th class="num">Valor total</th>
+              <th>Estado</th>
+              {% if puede_gestionar %}<th class="num">Acciones</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in productos %}
+              <tr>
+                <td><span class="sku-tag">{{ p.sku }}</span></td>
+                <td>
+                  <strong>{{ p.nombre }}</strong>
+                  <span class="sub">{{ p.proveedor|default:"Sin proveedor" }}{% if p.ubicacion %} · {{ p.ubicacion }}{% endif %}</span>
+                </td>
+                <td><span class="pill {{ p.categoria.linea }}">{{ p.categoria.nombre }}</span></td>
+                <td>
+                  <strong>{{ p.stock }} {{ p.unidad }}</strong>
+                  <span class="sub">mín. {{ p.stock_minimo }}</span>
+                  <div class="stock-bar {{ p.estado_stock }}"><span style="width:{{ p.stock_pct }}%;"></span></div>
+                </td>
+                <td class="num">${{ p.precio_venta|floatformat:0|intcomma }}</td>
+                <td class="num"><strong>${{ p.valor_total|floatformat:0|intcomma }}</strong></td>
+                <td><span class="pill {{ p.estado_stock }}">{{ p.estado_label }}</span></td>
+                {% if puede_gestionar %}
+                  <td>
+                    <div class="actions-inline">
+                      <a class="btn btn-secondary btn-sm" href="{% url 'inventario:movimiento_nuevo' %}?producto={{ p.pk }}&tipo=ENTRADA">+ Stock</a>
+                      <a class="btn btn-secondary btn-sm" href="{% url 'inventario:producto_editar' p.pk %}">Editar</a>
+                    </div>
+                  </td>
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty"><h3>No se encontraron productos</h3><p>Prueba ajustando los filtros.</p></div>
+    {% endif %}
+  </div>
+{% endblock %}

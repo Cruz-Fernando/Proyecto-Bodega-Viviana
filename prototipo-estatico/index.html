@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bodega — Gestor de Inventarios</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Backdrop para menú móvil -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Barra lateral -->
+    <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+            <path d="m3.3 7 8.7 5 8.7-5" />
+            <path d="M12 22V12" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">bodega</span>
+          <span class="brand-sub">Alimentos y mascotas</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="dashboard" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span>Resumen</span>
+        </button>
+
+        <button class="nav-item" data-view="inventory" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18" />
+            <path d="M3 12h18" />
+            <path d="M3 18h18" />
+          </svg>
+          <span>Inventario</span>
+          <span class="nav-badge" id="navAlertBadge" hidden>0</span>
+        </button>
+
+        <button class="nav-item" data-view="sales" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+            <path d="M8 7h8" />
+            <path d="M8 11h8" />
+            <path d="M8 15h5" />
+          </svg>
+          <span>Ventas y facturas</span>
+          <span class="nav-badge nav-badge-warn" id="navSalesBadge" hidden>0</span>
+        </button>
+
+        <button class="nav-item" data-view="movements" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m17 2 4 4-4 4" />
+            <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+            <path d="m7 22-4-4 4-4" />
+            <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+          </svg>
+          <span>Movimientos</span>
+        </button>
+
+        <button class="nav-item" data-view="categories" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2 2 7l10 5 10-5-10-5Z" />
+            <path d="m2 17 10 5 10-5" />
+            <path d="m2 12 10 5 10-5" />
+          </svg>
+          <span>Categorías</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="ghost-action" id="exportCsvBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Exportar CSV</span>
+        </button>
+        <button class="ghost-action" id="resetDemoBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Restaurar demo</span>
+        </button>
+        <p class="storage-hint">Cambios guardados automáticamente en este navegador.</p>
+      </div>
+    </aside>
+
+    <!-- Área principal -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Abrir menú">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Resumen</h1>
+            <p class="page-subtitle" id="pageSubtitle">Estado general de alimentos y mascotas</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="global-search" role="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input type="search" id="globalSearchInput" placeholder="Buscar producto o SKU..." aria-label="Buscar producto o SKU" />
+          </div>
+
+          <button class="icon-btn" id="themeToggleBtn" type="button" aria-label="Cambiar tema" title="Cambiar entre modo claro y oscuro">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+
+          <button class="btn btn-secondary" id="quickMovementBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span class="hide-sm">Movimiento</span>
+          </button>
+
+          <button class="btn btn-primary" id="newProductBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Nuevo producto</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Vista: Resumen -->
+        <section class="view active" id="view-dashboard" aria-label="Resumen de inventario"></section>
+
+        <!-- Vista: Inventario -->
+        <section class="view" id="view-inventory" aria-label="Listado de productos">
+          <div class="panel toolbar-panel">
+            <div class="line-pills" role="group" aria-label="Filtrar por línea de producto">
+              <button class="line-pill active" data-line-filter="" type="button">Todo</button>
+              <button class="line-pill alimentos" data-line-filter="alimentos" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                  <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+                </svg>
+                <span>Alimentos</span>
+              </button>
+              <button class="line-pill mascotas" data-line-filter="mascotas" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="4" r="2" />
+                  <circle cx="18" cy="8" r="2" />
+                  <circle cx="20" cy="16" r="2" />
+                  <path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045Q6.52 17.48 4.46 16.84A3.5 3.5 0 0 1 5.5 10Z" />
+                </svg>
+                <span>Mascotas</span>
+              </button>
+            </div>
+            <div class="toolbar-row">
+              <div class="search-field">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="search" id="invSearchInput" placeholder="Filtrar por nombre, SKU, proveedor o pasillo..." />
+              </div>
+
+              <div class="filter-group">
+                <select id="invCategoryFilter" aria-label="Filtrar por categoría">
+                  <option value="">Todas las categorías</option>
+                </select>
+                <select id="invStatusFilter" aria-label="Filtrar por estado">
+                  <option value="">Todos los estados</option>
+                  <option value="alerts">Requieren reposición</option>
+                  <option value="ok">En stock</option>
+                  <option value="low">Stock bajo</option>
+                  <option value="out">Agotado</option>
+                </select>
+                <select id="invSortSelect" aria-label="Ordenar productos">
+                  <option value="name-asc">Nombre (A-Z)</option>
+                  <option value="stock-asc">Menor stock</option>
+                  <option value="stock-desc">Mayor stock</option>
+                  <option value="value-desc">Mayor valor total</option>
+                  <option value="price-desc">Mayor precio unit.</option>
+                </select>
+
+                <div class="segmented" role="group" aria-label="Modo de vista">
+                  <button class="seg-btn active" data-layout="table" type="button" title="Vista de tabla" aria-label="Vista de tabla">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="8" y1="6" x2="21" y2="6" />
+                      <line x1="8" y1="12" x2="21" y2="12" />
+                      <line x1="8" y1="18" x2="21" y2="18" />
+                      <line x1="3" y1="6" x2="3.01" y2="6" />
+                      <line x1="3" y1="12" x2="3.01" y2="12" />
+                      <line x1="3" y1="18" x2="3.01" y2="18" />
+                    </svg>
+                  </button>
+                  <button class="seg-btn" data-layout="grid" type="button" title="Vista de tarjetas" aria-label="Vista de tarjetas">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="3" width="7" height="7" rx="1" />
+                      <rect x="14" y="3" width="7" height="7" rx="1" />
+                      <rect x="3" y="14" width="7" height="7" rx="1" />
+                      <rect x="14" y="14" width="7" height="7" rx="1" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="toolbar-meta">
+              <span id="invResultsCount">0 productos</span>
+              <button class="link-btn" id="clearFiltersBtn" type="button" hidden>Limpiar filtros</button>
+            </div>
+          </div>
+
+          <div id="inventoryContainer"></div>
+        </section>
+
+        <!-- Vista: Ventas y Facturación a Empresas -->
+        <section class="view" id="view-sales" aria-label="Ventas, entregas y facturación a empresas">
+          <div id="salesSummary"></div>
+
+          <div class="panel toolbar-panel">
+            <div class="toolbar-row">
+              <div class="search-field">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="search" id="salesSearchInput" placeholder="Buscar empresa, producto, SKU o factura..." />
+              </div>
+
+              <div class="filter-group">
+                <select id="salesBillingFilter" aria-label="Filtrar por estado de facturación">
+                  <option value="">Toda facturación</option>
+                  <option value="pendiente">Pendiente</option>
+                  <option value="emitida">Emitida</option>
+                  <option value="pagada">Pagada</option>
+                </select>
+                <select id="salesDeliveryFilter" aria-label="Filtrar por estado de entrega">
+                  <option value="">Todas las entregas</option>
+                  <option value="programada">Programada</option>
+                  <option value="atrasada">Atrasada</option>
+                  <option value="entregada">Entregada</option>
+                </select>
+                <select id="salesSortSelect" aria-label="Ordenar ventas">
+                  <option value="date-asc">Entrega próxima</option>
+                  <option value="date-desc">Entrega reciente</option>
+                  <option value="total-desc">Mayor monto</option>
+                  <option value="company-asc">Empresa (A-Z)</option>
+                </select>
+                <button class="btn btn-secondary" id="exportSalesCsvBtn" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  <span class="hide-sm">CSV</span>
+                </button>
+                <button class="btn btn-primary" id="newSaleBtn" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  <span>Nueva venta</span>
+                </button>
+              </div>
+            </div>
+            <div class="toolbar-meta">
+              <span id="salesResultsCount">0 registros</span>
+              <button class="link-btn" id="clearSalesFiltersBtn" type="button" hidden>Limpiar filtros</button>
+            </div>
+          </div>
+
+          <div id="salesContainer"></div>
+        </section>
+
+        <!-- Vista: Movimientos -->
+        <section class="view" id="view-movements" aria-label="Historial de movimientos">
+          <div class="panel toolbar-panel">
+            <div class="toolbar-row">
+              <div class="search-field">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input type="search" id="movSearchInput" placeholder="Buscar por producto, SKU o nota..." />
+              </div>
+
+              <div class="filter-group">
+                <select id="movTypeFilter" aria-label="Filtrar por tipo de movimiento">
+                  <option value="">Todos los tipos</option>
+                  <option value="in">Entradas</option>
+                  <option value="out">Salidas</option>
+                  <option value="adjust">Ajustes</option>
+                </select>
+                <button class="btn btn-primary" id="newMovementViewBtn" type="button">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  <span>Registrar movimiento</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="movementsContainer"></div>
+        </section>
+
+        <!-- Vista: Categorías -->
+        <section class="view" id="view-categories" aria-label="Gestión de categorías">
+          <div class="panel toolbar-panel">
+            <div class="toolbar-row">
+              <p class="muted-note">Agrupa tus productos entre Alimentos y Mascotas para ver su valor e inventario.</p>
+              <form class="inline-form" id="addCategoryForm">
+                <input type="text" id="newCategoryInput" placeholder="Nueva categoría..." maxlength="40" required />
+                <select id="newCategoryLine" aria-label="Línea de la categoría">
+                  <option value="alimentos">Alimentos</option>
+                  <option value="mascotas">Mascotas</option>
+                </select>
+                <button class="btn btn-primary" type="submit">Agregar</button>
+              </form>
+            </div>
+          </div>
+
+          <div id="categoriesContainer"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Crear / Editar Producto -->
+  <div class="modal-overlay" id="productModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="productModalTitle">
+      <div class="modal-header">
+        <h2 id="productModalTitle">Nuevo producto</h2>
+        <button class="icon-btn" data-close-modal="productModal" type="button" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="productForm" class="modal-body">
+        <input type="hidden" id="prodId" />
+
+        <div class="form-grid">
+          <label class="field span-2">
+            <span>Nombre del producto *</span>
+            <input type="text" id="prodName" placeholder="Ej. Croquetas Perro Adulto 15 kg o Arroz Extra" required maxlength="80" />
+          </label>
+
+          <label class="field">
+            <span>SKU / Código *</span>
+            <input type="text" id="prodSku" placeholder="Ej. MAS-010 o ALI-010" required maxlength="24" />
+          </label>
+
+          <label class="field">
+            <span>Categoría *</span>
+            <select id="prodCategory" required></select>
+          </label>
+
+          <label class="field">
+            <span>Stock actual *</span>
+            <input type="number" id="prodStock" min="0" step="1" required placeholder="0" />
+          </label>
+
+          <label class="field">
+            <span>Stock mínimo (alerta) *</span>
+            <input type="number" id="prodMinStock" min="0" step="1" required placeholder="5" />
+          </label>
+
+          <label class="field">
+            <span>Precio unitario ($) *</span>
+            <input type="number" id="prodPrice" min="0" step="0.01" required placeholder="0.00" />
+          </label>
+
+          <label class="field">
+            <span>Unidad</span>
+            <select id="prodUnit">
+              <option value="und">Unidad (und)</option>
+              <option value="kg">Kilogramo (kg)</option>
+              <option value="bol">Bolsa / Bulto (bol)</option>
+              <option value="lt">Litro (lt)</option>
+              <option value="lat">Lata (lat)</option>
+              <option value="cja">Caja (cja)</option>
+              <option value="pq">Paquete (pq)</option>
+              <option value="bot">Botella (bot)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Proveedor</span>
+            <input type="text" id="prodSupplier" placeholder="Ej. PetNutri o Alimentos del Valle" maxlength="60" />
+          </label>
+
+          <label class="field">
+            <span>Ubicación / Pasillo</span>
+            <input type="text" id="prodLocation" placeholder="Ej. Zona Mascotas · Perros" maxlength="40" />
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="productModal" type="button">Cancelar</button>
+          <button class="btn btn-primary" type="submit" id="productSubmitBtn">Guardar producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Registrar Movimiento -->
+  <div class="modal-overlay" id="movementModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="movementModalTitle">
+      <div class="modal-header">
+        <h2 id="movementModalTitle">Registrar movimiento</h2>
+        <button class="icon-btn" data-close-modal="movementModal" type="button" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="movementForm" class="modal-body">
+        <label class="field">
+          <span>Producto *</span>
+          <select id="movProduct" required></select>
+        </label>
+
+        <div class="form-grid">
+          <label class="field">
+            <span>Tipo *</span>
+            <select id="movType" required>
+              <option value="in">Entrada (+)</option>
+              <option value="out">Salida (-)</option>
+              <option value="adjust">Ajuste (= stock final)</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span id="movQtyLabel">Cantidad *</span>
+            <input type="number" id="movQty" min="1" step="1" required value="1" />
+          </label>
+        </div>
+
+        <p class="stock-preview" id="movStockPreview"></p>
+
+        <label class="field">
+          <span>Motivo / Observación</span>
+          <input type="text" id="movNote" placeholder="Ej. Compra a proveedor, venta diaria, merma..." maxlength="100" />
+        </label>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="movementModal" type="button">Cancelar</button>
+          <button class="btn btn-primary" type="submit">Aplicar movimiento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Nueva / Editar Venta y Factura -->
+  <div class="modal-overlay" id="saleModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="saleModalTitle">
+      <div class="modal-header">
+        <h2 id="saleModalTitle">Nueva venta / factura</h2>
+        <button class="icon-btn" data-close-modal="saleModal" type="button" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="saleForm" class="modal-body">
+        <input type="hidden" id="saleId" />
+
+        <div class="form-grid">
+          <label class="field span-2">
+            <span>Empresa cliente *</span>
+            <input type="text" id="saleCompany" list="companySuggestions" placeholder="Ej. Clínica Veterinaria Huellas" required maxlength="80" />
+            <datalist id="companySuggestions"></datalist>
+          </label>
+
+          <label class="field">
+            <span>N.º de factura *</span>
+            <input type="text" id="saleInvoice" placeholder="Ej. FAC-2026-008" required maxlength="30" />
+          </label>
+
+          <label class="field">
+            <span>Fecha de entrega *</span>
+            <input type="date" id="saleDeliveryDate" required />
+          </label>
+
+          <label class="field span-2">
+            <span>Producto vendido *</span>
+            <select id="saleProduct" required></select>
+          </label>
+
+          <label class="field">
+            <span>Cantidad *</span>
+            <input type="number" id="saleQty" min="1" step="1" required value="1" />
+          </label>
+
+          <label class="field">
+            <span>Precio unitario ($) *</span>
+            <input type="number" id="salePrice" min="0" step="0.01" required placeholder="0.00" />
+          </label>
+
+          <label class="field">
+            <span>Estado de entrega</span>
+            <select id="saleDeliveryStatus">
+              <option value="programada">Programada</option>
+              <option value="entregada">Entregada</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Estado de facturación</span>
+            <select id="saleBillingStatus">
+              <option value="pendiente">Pendiente</option>
+              <option value="emitida">Emitida</option>
+              <option value="pagada">Pagada</option>
+            </select>
+          </label>
+        </div>
+
+        <p class="stock-preview" id="saleTotalPreview">Total a facturar: $0.00</p>
+
+        <label class="checkbox-row" id="saleDeductStockWrap">
+          <input type="checkbox" id="saleDeductStock" checked />
+          <span>Descontar del inventario y registrar salida en Movimientos</span>
+        </label>
+
+        <label class="field">
+          <span>Observación / dirección de entrega</span>
+          <input type="text" id="saleNotes" placeholder="Ej. Entregar antes de las 3:00 pm, crédito 15 días..." maxlength="120" />
+        </label>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="saleModal" type="button">Cancelar</button>
+          <button class="btn btn-primary" type="submit" id="saleSubmitBtn">Guardar venta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmación -->
+  <div class="modal-overlay" id="confirmModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle">Confirmar acción</h2>
+        <button class="icon-btn" data-close-modal="confirmModal" type="button" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text" id="confirmModalText"></p>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="confirmModal" type="button">Cancelar</button>
+          <button class="btn btn-danger" id="confirmModalBtn" type="button">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

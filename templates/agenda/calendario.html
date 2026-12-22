@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Calendario de ventas y entregas — bodega{% endblock %}
+{% block page_title %}Calendario de ventas y entregas{% endblock %}
+{% block page_sub %}Días agendados para vender y despachar a supermercados, franquicias y clientes{% endblock %}
+
+{% block topbar_actions %}
+  {% if puede_agendar %}
+    <a class="btn btn-primary" href="{% url 'agenda:agendar' %}">+ Agendar venta</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="panel">
+    <div class="cal-toolbar">
+      <div class="cal-nav">
+        <a class="btn btn-secondary btn-sm" href="?vista={{ vista }}&fecha={{ prev_fecha }}{% if vendedor_sel %}&vendedor={{ vendedor_sel }}{% endif %}">‹ Anterior</a>
+        <a class="btn btn-secondary btn-sm" href="?vista={{ vista }}&fecha={{ hoy|date:'Y-m-d' }}{% if vendedor_sel %}&vendedor={{ vendedor_sel }}{% endif %}">Hoy</a>
+        <a class="btn btn-secondary btn-sm" href="?vista={{ vista }}&fecha={{ next_fecha }}{% if vendedor_sel %}&vendedor={{ vendedor_sel }}{% endif %}">Siguiente ›</a>
+        <h2 class="cal-period">{{ titulo_periodo }}</h2>
+      </div>
+
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <form method="get" style="display:flex;gap:6px;align-items:center;">
+          <input type="hidden" name="vista" value="{{ vista }}">
+          <input type="hidden" name="fecha" value="{{ fecha_ref|date:'Y-m-d' }}">
+          <select name="vendedor" onchange="this.form.submit()" style="padding:6px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg);font-size:13px;">
+            <option value="">Todos los vendedores</option>
+            {% for v in vendedores %}
+              <option value="{{ v.pk }}" {% if vendedor_sel == v.pk|stringformat:"s" %}selected{% endif %}>{{ v.nombre_completo }}</option>
+            {% endfor %}
+          </select>
+        </form>
+
+        <div class="cal-tabs">
+          <a class="cal-tab {% if vista == 'dia' %}active{% endif %}" href="?vista=dia&fecha={{ fecha_ref|date:'Y-m-d' }}{% if vendedor_sel %}&vendedor={{ vendedor_sel }}{% endif %}">Día</a>
+          <a class="cal-tab {% if vista == 'semana' %}active{% endif %}" href="?vista=semana&fecha={{ fecha_ref|date:'Y-m-d' }}{% if vendedor_sel %}&vendedor={{ vendedor_sel }}{% endif %}">Semana</a>
+          <a class="cal-tab {% if vista == 'mes' %}active{% endif %}" href="?vista=mes&fecha={{ fecha_ref|date:'Y-m-d' }}{% if vendedor_sel %}&vendedor={{ vendedor_sel }}{% endif %}">Mes</a>
+        </div>
+      </div>
+    </div>
+
+    {% if vista == 'mes' %}
+      <div class="cal-month-head">
+        {% for dc in dias_corto %}<div>{{ dc }}</div>{% endfor %}
+      </div>
+      <div class="cal-month-grid">
+        {% for sem in semanas %}
+          {% for cel in sem %}
+            <div class="cal-cell {% if not cel.en_mes %}otro-mes{% endif %} {% if cel.es_hoy %}es-hoy{% endif %}">
+              <div class="cal-cell-top">
+                <span class="cal-day-num">{{ cel.numero }}</span>
+                {% if puede_agendar %}
+                  <a class="cal-add-mini" href="{% url 'agenda:agendar' %}?fecha={{ cel.fecha|date:'Y-m-d' }}" title="Agendar venta el {{ cel.fecha|date:'d/m/Y' }}">+</a>
+                {% endif %}
+              </div>
+              {% for ev in cel.eventos %}
+                <a class="ev-chip {{ ev.clase_css }}" href="{% url 'agenda:detalle' ev.despacho.pk %}" title="{{ ev.horario }} · {{ ev.despacho.cliente.nombre }} ({{ ev.despacho.vendedor.nombre_completo }})">
+                  <strong>{{ ev.inicio|time:"H:i" }}</strong> {{ ev.despacho.cliente.nombre }}
+                </a>
+              {% endfor %}
+            </div>
+          {% endfor %}
+        {% endfor %}
+      </div>
+
+    {% elif vista == 'semana' %}
+      <div class="cal-week-grid">
+        {% for d in dias %}
+          <div class="cal-week-col {% if d.es_hoy %}es-hoy{% endif %}">
+            <div class="cal-week-col-head">
+              <div>{{ d.corto }}</div>
+              <strong style="font-size:16px;">{{ d.numero }}</strong>
+            </div>
+            <div class="cal-week-body">
+              {% for ev in d.eventos %}
+                <a class="ev-card {{ ev.clase_css }}" href="{% url 'agenda:detalle' ev.despacho.pk %}">
+                  <div class="ev-time">{{ ev.horario }}</div>
+                  <div class="ev-title">{{ ev.despacho.cliente.nombre }}</div>
+                  <div class="sub">{{ ev.despacho.get_tipo_display }} · {{ ev.despacho.vendedor.nombre_completo }}</div>
+                </a>
+              {% empty %}
+                {% if puede_agendar %}
+                  <a href="{% url 'agenda:agendar' %}?fecha={{ d.fecha|date:'Y-m-d' }}" style="font-size:12px;color:var(--text-dim);text-align:center;margin-top:12px;">+ Agendar</a>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+    {% else %}
+      <div class="cal-day-list">
+        {% for ev in dia_data.eventos %}
+          <a class="ev-card {{ ev.clase_css }}" href="{% url 'agenda:detalle' ev.despacho.pk %}" style="display:flex;justify-content:space-between;align-items:center;gap:14px;">
+            <div>
+              <div class="ev-time">{{ ev.horario }} · {{ ev.despacho.get_tipo_display }}</div>
+              <div class="ev-title" style="font-size:16px;">{{ ev.despacho.cliente.nombre }}</div>
+              <div class="sub">Vendedor: {{ ev.despacho.vendedor.nombre_completo }} · {{ ev.despacho.items.count }} producto(s) · {{ ev.despacho.direccion_entrega }}</div>
+            </div>
+            <span class="pill {% if ev.despacho.esta_atrasada %}atrasada{% else %}{{ ev.despacho.estado }}{% endif %}">
+              {% if ev.despacho.esta_atrasada %}Atrasada{% else %}{{ ev.despacho.get_estado_display }}{% endif %}
+            </span>
+          </a>
+        {% empty %}
+          <div class="empty">
+            <h3>Día libre de entregas</h3>
+            <p>No hay ventas ni despachos agendados para esta fecha.</p>
+            {% if puede_agendar %}
+              <br><a class="btn btn-primary" href="{% url 'agenda:agendar' %}?fecha={{ fecha_ref|date:'Y-m-d' }}">+ Agendar en este día</a>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="legend">
+      <span><i style="background:var(--accent);"></i> Venta y entrega</span>
+      <span><i style="background:#7c3aed;"></i> Franquicia / cadena</span>
+      <span><i style="background:#0284c7;"></i> Reposición</span>
+      <span><i style="background:#ca8a04;"></i> Preventa / visita</span>
+      <span><i style="background:var(--ok);"></i> Entregada</span>
+      <span><i style="background:var(--danger);"></i> Atrasada</span>
+    </div>
+  </div>
+{% endblock %}

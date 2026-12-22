@@ -1,0 +1,102 @@
+<aside class="sidebar" id="sidebar" aria-label="Menú principal">
+  <a href="{% url 'usuarios:dashboard' %}" class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+        <path d="m3.3 7 8.7 5 8.7-5" />
+        <path d="M12 22V12" />
+      </svg>
+    </div>
+    <div>
+      <span class="brand-name">bodega</span>
+      <span class="brand-sub">Alimentos y mascotas</span>
+    </div>
+  </a>
+
+  <nav class="sidebar-nav">
+    <a class="nav-link {% if pagina == 'dashboard' %}active{% endif %}" href="{% url 'usuarios:dashboard' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Resumen</span>
+    </a>
+
+    <div class="nav-section">Agenda comercial</div>
+    {% if user.puede.calendario %}
+      <a class="nav-link {% if pagina == 'calendario' %}active{% endif %}" href="{% url 'agenda:calendario' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Calendario</span>
+      </a>
+    {% endif %}
+    {% if user.puede.agendar_venta %}
+      <a class="nav-link {% if pagina == 'agendar' %}active{% endif %}" href="{% url 'agenda:agendar' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <span>Agendar venta</span>
+      </a>
+    {% endif %}
+    {% if user.puede.clientes %}
+      <a class="nav-link {% if pagina == 'clientes' %}active{% endif %}" href="{% url 'clientes:lista' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9h1M9 13h1M9 17h1"/></svg>
+        <span>Empresas clientes</span>
+      </a>
+    {% endif %}
+    {% if user.puede.facturacion %}
+      <a class="nav-link {% if pagina == 'facturas' %}active{% endif %}" href="{% url 'agenda:facturas' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+        <span>Facturación</span>
+        {% if nav_facturas_pendientes %}<span class="nav-badge warn">{{ nav_facturas_pendientes }}</span>{% endif %}
+      </a>
+    {% endif %}
+
+    <div class="nav-section">Bodega e inventario</div>
+    {% if user.puede.inventario_ver or user.puede.inventario_gestion %}
+      <a class="nav-link {% if pagina == 'inventario' %}active{% endif %}" href="{% url 'inventario:productos' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        <span>Inventario</span>
+        {% if nav_alertas_stock %}<span class="nav-badge">{{ nav_alertas_stock }}</span>{% endif %}
+      </a>
+    {% endif %}
+    {% if user.puede.inventario_gestion %}
+      <a class="nav-link {% if pagina == 'movimientos' %}active{% endif %}" href="{% url 'inventario:movimientos' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        <span>Kardex / movimientos</span>
+      </a>
+      <a class="nav-link {% if pagina == 'categorias' %}active{% endif %}" href="{% url 'inventario:categorias' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        <span>Categorías</span>
+      </a>
+    {% endif %}
+
+    {% if user.puede.reportes or user.puede.usuarios %}
+      <div class="nav-section">Administración</div>
+      {% if user.puede.reportes %}
+        <a class="nav-link {% if pagina == 'reportes' %}active{% endif %}" href="{% url 'agenda:reportes' %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Reportes</span>
+        </a>
+      {% endif %}
+      {% if user.puede.usuarios %}
+        <a class="nav-link {% if pagina == 'usuarios' %}active{% endif %}" href="{% url 'usuarios:usuarios_lista' %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Usuarios</span>
+        </a>
+        <a class="nav-link {% if pagina == 'roles' %}active{% endif %}" href="{% url 'usuarios:roles_lista' %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Roles y permisos</span>
+        </a>
+      {% endif %}
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-user">
+    <div class="user-chip">
+      <div class="user-avatar">{{ user.nombre_completo|slice:":1"|upper }}</div>
+      <div style="min-width:0;">
+        <div class="user-name">{{ user.nombre_completo }}</div>
+        <div class="user-role">{{ user.id_rol.nombre_rol }}</div>
+      </div>
+    </div>
+    <a class="btn-logout" href="{% url 'usuarios:logout' %}">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span>Cerrar sesión</span>
+    </a>
+  </div>
+</aside>

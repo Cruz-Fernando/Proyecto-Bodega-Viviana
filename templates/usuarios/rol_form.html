@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} — bodega{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block page_sub %}Selecciona los módulos permitidos para este rol{% endblock %}
+
+{% block content %}
+  <div class="panel form-card">
+    <div class="panel-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-grid" style="margin-bottom:18px;">
+          <div class="field">
+            <label for="{{ form.nombre_rol.id_for_label }}">{{ form.nombre_rol.label }}</label>
+            {{ form.nombre_rol }}
+            {{ form.nombre_rol.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.descripcion.id_for_label }}">{{ form.descripcion.label }}</label>
+            {{ form.descripcion }}
+            {{ form.descripcion.errors }}
+          </div>
+        </div>
+
+        {% for grupo, mods in grupos_modulos %}
+          <div style="margin-top:14px;">
+            <strong style="font-size:12.5px;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-muted);">{{ grupo }}</strong>
+            <div class="mod-grid">
+              {% for m in mods %}
+                <label class="mod-item">
+                  <input type="checkbox" name="modulos" value="{{ m.clave }}"
+                    {% if m.clave in form.modulos.value or rol_obj and rol_obj.es_administrador %}checked{% endif %}
+                    {% if rol_obj and rol_obj.es_administrador %}disabled{% endif %}>
+                  <span>
+                    <strong>{{ m.nombre }}</strong>
+                    <small>{{ m.descripcion }}</small>
+                  </span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+
+        <div class="form-actions">
+          <a class="btn btn-secondary" href="{% url 'usuarios:roles_lista' %}">Cancelar</a>
+          <button class="btn btn-primary" type="submit">Guardar rol</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

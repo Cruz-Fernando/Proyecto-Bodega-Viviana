@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Resumen — bodega{% endblock %}
+{% block page_title %}Resumen{% endblock %}
+{% block page_sub %}Hola, {{ user.nombre_completo }} · {{ hoy|date:"l j \d\e F \d\e Y" }}{% endblock %}
+
+{% block topbar_actions %}
+  {% if user.puede.agendar_venta %}
+    <a class="btn btn-primary" href="{% url 'agenda:agendar' %}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span class="hide-sm">Agendar venta</span>
+    </a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Entregas hoy</div>
+      <div class="kpi-value">{{ despachos_hoy_count }}</div>
+      <div class="kpi-foot"><a href="{% url 'agenda:calendario' %}?vista=dia">Ver agenda de hoy →</a></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Valor del inventario</div>
+      <div class="kpi-value">${{ valor_inventario|floatformat:0|intcomma }}</div>
+      <div class="kpi-foot">{{ total_skus }} SKUs · {{ total_unidades|intcomma }} unidades</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Facturación por cobrar</div>
+      <div class="kpi-value">${{ por_cobrar|floatformat:0|intcomma }}</div>
+      <div class="kpi-foot">{{ facturas_pendientes_count }} factura(s) pendiente/emitida</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Alertas de stock</div>
+      <div class="kpi-value">{{ total_alertas }}</div>
+      <div class="kpi-foot">{{ total_clientes }} empresa(s) cliente activa(s)</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:18px;">
+    <article class="line-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <strong style="font-size:15.5px;">Alimentos</strong>
+          <span class="sub">{{ alimentos.pct }}% del valor total · {{ alimentos.alertas }} alerta(s)</span>
+        </div>
+        {% if user.puede.inventario_ver or user.puede.inventario_gestion %}
+          <a href="{% url 'inventario:productos' %}?linea=alimentos" class="btn btn-secondary btn-sm">Ver →</a>
+        {% endif %}
+      </div>
+      <div class="line-bar"><span style="width:{{ alimentos.pct }}%;"></span></div>
+      <div class="mini-stats">
+        <div class="mini-stat"><small>SKUs</small><strong>{{ alimentos.skus }}</strong></div>
+        <div class="mini-stat"><small>Unidades</small><strong>{{ alimentos.unidades|intcomma }}</strong></div>
+        <div class="mini-stat"><small>Valor</small><strong>${{ alimentos.valor|floatformat:0|intcomma }}</strong></div>
+      </div>
+    </article>
+
+    <article class="line-card mascotas">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <strong style="font-size:15.5px;">Mascotas</strong>
+          <span class="sub">{{ mascotas.pct }}% del valor total · {{ mascotas.alertas }} alerta(s)</span>
+        </div>
+        {% if user.puede.inventario_ver or user.puede.inventario_gestion %}
+          <a href="{% url 'inventario:productos' %}?linea=mascotas" class="btn btn-secondary btn-sm">Ver →</a>
+        {% endif %}
+      </div>
+      <div class="line-bar"><span style="width:{{ mascotas.pct }}%;"></span></div>
+      <div class="mini-stats">
+        <div class="mini-stat"><small>SKUs</small><strong>{{ mascotas.skus }}</strong></div>
+        <div class="mini-stat"><small>Unidades</small><strong>{{ mascotas.unidades|intcomma }}</strong></div>
+        <div class="mini-stat"><small>Valor</small><strong>${{ mascotas.valor|floatformat:0|intcomma }}</strong></div>
+      </div>
+    </article>
+  </div>
+
+  <div class="grid-asymmetric">
+    <article class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Próximas ventas y entregas agendadas</h2>
+        {% if user.puede.calendario %}<a href="{% url 'agenda:calendario' %}" class="btn btn-secondary btn-sm">Abrir calendario</a>{% endif %}
+      </div>
+      {% if proximos_despachos %}
+        <div class="table-wrap">
+          <table class="data-table" style="min-width:560px;">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Empresa cliente</th>
+                <th>Vendedor</th>
+                <th>Factura</th>
+                <th class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for d in proximos_despachos %}
+                <tr>
+                  <td style="white-space:nowrap;">
+                    <strong>{{ d.fecha|date:"d M" }}</strong>
+                    <span class="sub">{{ d.hora_inicio|time:"H:i" }}–{{ d.hora_fin|time:"H:i" }}</span>
+                  </td>
+                  <td>
+                    <a href="{% url 'agenda:detalle' d.pk %}"><strong>{{ d.cliente.nombre }}</strong></a>
+                    <span class="sub">{{ d.get_tipo_display }}{% if d.esta_atrasada %} · <span style="color:var(--danger);font-weight:700;">Atrasada</span>{% endif %}</span>
+                  </td>
+                  <td>{{ d.vendedor.nombre_completo }}</td>
+                  <td>
+                    {% with fac=d.factura_principal %}
+                      {% if fac %}
+                        <span class="sku-tag">{{ fac.numero }}</span>
+                        <span class="pill {{ fac.estado }}" style="margin-left:4px;">{{ fac.get_estado_display }}</span>
+                      {% else %}—{% endif %}
+                    {% endwith %}
+                  </td>
+                  <td class="num"><strong>${{ d.total_items|floatformat:0|intcomma }}</strong></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty"><h3>Sin entregas pendientes</h3><p>Agenda una venta para que aparezca aquí y en el calendario.</p></div>
+      {% endif %}
+    </article>
+
+    <article class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Alertas de reposición</h2>
+        {% if user.puede.inventario_ver or user.puede.inventario_gestion %}
+          <a href="{% url 'inventario:productos' %}?estado=alertas" class="btn btn-secondary btn-sm">Ver todas</a>
+        {% endif %}
+      </div>
+      {% if alertas %}
+        <div class="panel-body" style="padding:8px 18px;">
+          {% for p in alertas %}
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-subtle);">
+              <div style="min-width:0;">
+                <strong style="display:block;font-size:13.5px;">{{ p.nombre }}</strong>
+                <span class="sub">{{ p.sku }} · {{ p.stock }} / mín. {{ p.stock_minimo }} {{ p.unidad }}</span>
+              </div>
+              <span class="pill {{ p.estado_stock }}">{{ p.estado_label }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty"><h3>Todo abastecido</h3><p>No hay productos por debajo del mínimo.</p></div>
+      {% endif %}
+    </article>
+  </div>
+{% endblock %}

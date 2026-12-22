@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Empresas clientes — bodega{% endblock %}
+{% block page_title %}Empresas clientes{% endblock %}
+{% block page_sub %}Supermercados, franquicias, minimarkets y veterinarias a las que vendes{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-primary" href="{% url 'clientes:nuevo' %}">+ Nueva empresa</a>
+{% endblock %}
+
+{% block content %}
+  <div class="panel">
+    <form class="toolbar" method="get">
+      <input class="grow" type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, NIT, contacto o ciudad...">
+      <select name="tipo">
+        <option value="">Todos los tipos</option>
+        {% for val, lbl in tipos %}
+          <option value="{{ val }}" {% if tipo_sel == val %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-secondary" type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    {% if clientes %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Empresa</th>
+              <th>Tipo</th>
+              <th>Contacto</th>
+              <th>Dirección / Ciudad</th>
+              <th class="num">Entregas</th>
+              <th class="num">Facturado</th>
+              <th class="num">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in clientes %}
+              <tr>
+                <td>
+                  <a href="{% url 'clientes:detalle' c.pk %}"><strong>{{ c.nombre }}</strong></a>
+                  <span class="sub">{{ c.nit|default:"Sin NIT" }}</span>
+                </td>
+                <td><span class="pill alimentos">{{ c.get_tipo_display }}</span></td>
+                <td>
+                  {{ c.contacto|default:"—" }}
+                  <span class="sub">{{ c.telefono }}</span>
+                </td>
+                <td>
+                  {{ c.direccion|default:"—" }}
+                  <span class="sub">{{ c.ciudad }}</span>
+                </td>
+                <td class="num"><strong>{{ c.total_despachos }}</strong></td>
+                <td class="num"><strong>${{ c.total_facturado|default:0|floatformat:0|intcomma }}</strong></td>
+                <td>
+                  <div class="actions-inline">
+                    {% if user.puede.agendar_venta %}
+                      <a class="btn btn-primary btn-sm" href="{% url 'agenda:agendar' %}?cliente={{ c.pk }}">Agendar</a>
+                    {% endif %}
+                    <a class="btn btn-secondary btn-sm" href="{% url 'clientes:editar' c.pk %}">Editar</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty"><h3>Sin empresas clientes</h3><p>Registra el primer supermercado, franquicia o tienda.</p></div>
+    {% endif %}
+  </div>
+{% endblock %}

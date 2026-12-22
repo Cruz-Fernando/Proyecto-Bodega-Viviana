@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Agendar venta / entrega — bodega{% endblock %}
+{% block page_title %}Agendar venta / entrega{% endblock %}
+{% block page_sub %}Programa el día para vender o despachar productos a una empresa y genera su factura{% endblock %}
+
+{% block content %}
+  <div class="panel form-card">
+    <div class="panel-body">
+      <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert error" style="margin-bottom:14px;">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-grid">
+          <div class="field span-2">
+            <label for="{{ form.cliente.id_for_label }}">{{ form.cliente.label }}</label>
+            {{ form.cliente }}
+            {{ form.cliente.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.vendedor.id_for_label }}">{{ form.vendedor.label }}</label>
+            {{ form.vendedor }}
+            {{ form.vendedor.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.tipo.id_for_label }}">{{ form.tipo.label }}</label>
+            {{ form.tipo }}
+            {{ form.tipo.errors }}
+          </div>
+          <div class="field">
+            <label for="{{ form.fecha.id_for_label }}">{{ form.fecha.label }}</label>
+            {{ form.fecha }}
+            {{ form.fecha.errors }}
+          </div>
+          <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="field">
+              <label for="{{ form.hora_inicio.id_for_label }}">{{ form.hora_inicio.label }}</label>
+              {{ form.hora_inicio }}
+              {{ form.hora_inicio.errors }}
+            </div>
+            <div class="field">
+              <label for="{{ form.hora_fin.id_for_label }}">{{ form.hora_fin.label }}</label>
+              {{ form.hora_fin }}
+              {{ form.hora_fin.errors }}
+            </div>
+          </div>
+          <div class="field">
+            <label for="{{ form.medio_pago.id_for_label }}">{{ form.medio_pago.label }}</label>
+            {{ form.medio_pago }}
+          </div>
+          <div class="field">
+            <label for="{{ form.estado_factura.id_for_label }}">{{ form.estado_factura.label }}</label>
+            {{ form.estado_factura }}
+          </div>
+          <div class="field span-2">
+            <label for="{{ form.direccion_entrega.id_for_label }}">{{ form.direccion_entrega.label }}</label>
+            {{ form.direccion_entrega }}
+          </div>
+          <div class="field span-2">
+            <label for="{{ form.observaciones.id_for_label }}">{{ form.observaciones.label }}</label>
+            {{ form.observaciones }}
+          </div>
+        </div>
+
+        <div class="items-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong>Productos a vender / entregar</strong>
+            <button type="button" class="btn btn-secondary btn-sm" id="add-item-btn">+ Agregar producto</button>
+          </div>
+          <div id="items-list"></div>
+          <div class="items-total-bar">
+            <strong>Total estimado a facturar:</strong>
+            <strong id="items-grand-total" style="font-size:20px;color:var(--accent);">$0.00</strong>
+          </div>
+        </div>
+
+        <template id="item-row-template">
+          <div class="item-row">
+            <select name="item_producto" required>
+              <option value="">Selecciona un producto...</option>
+              {% for p in productos %}
+                <option value="{{ p.pk }}" data-precio="{{ p.precio_venta }}">
+                  {{ p.nombre }} ({{ p.sku }}) — stock: {{ p.stock }} {{ p.unidad }}
+                </option>
+              {% endfor %}
+            </select>
+            <input type="number" name="item_cantidad" min="1" value="1" required placeholder="Cant.">
+            <input type="number" name="item_precio" min="0" step="0.01" value="0" required placeholder="Precio">
+            <span class="item-subtotal">$0.00</span>
+            <button type="button" class="icon-btn btn-remove-item" title="Quitar">×</button>
+          </div>
+        </template>
+
+        <div class="form-actions">
+          <a class="btn btn-secondary" href="{% url 'agenda:calendario' %}">Cancelar</a>
+          <button class="btn btn-primary" type="submit">Agendar y generar factura</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

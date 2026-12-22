@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Kardex y movimientos — bodega{% endblock %}
+{% block page_title %}Kardex / Movimientos{% endblock %}
+{% block page_sub %}Entradas, salidas y ajustes de existencias{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-primary" href="{% url 'inventario:movimiento_nuevo' %}">+ Registrar movimiento</a>
+{% endblock %}
+
+{% block content %}
+  <div class="panel">
+    <form class="toolbar" method="get">
+      <input class="grow" type="search" name="q" value="{{ q }}" placeholder="Buscar por producto, SKU o motivo...">
+      <select name="tipo">
+        <option value="">Todos los tipos</option>
+        <option value="ENTRADA" {% if tipo_sel == 'ENTRADA' %}selected{% endif %}>Entradas</option>
+        <option value="SALIDA" {% if tipo_sel == 'SALIDA' %}selected{% endif %}>Salidas</option>
+        <option value="AJUSTE" {% if tipo_sel == 'AJUSTE' %}selected{% endif %}>Ajustes</option>
+      </select>
+      <button class="btn btn-secondary" type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    {% if movimientos %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Producto</th>
+              <th>Tipo</th>
+              <th class="num">Anterior</th>
+              <th class="num">Cantidad</th>
+              <th class="num">Nuevo</th>
+              <th>Responsable</th>
+              <th>Motivo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in movimientos %}
+              <tr>
+                <td style="white-space:nowrap;">{{ m.fecha|date:"d M Y H:i" }}</td>
+                <td><strong>{{ m.producto.nombre }}</strong><span class="sub">{{ m.producto.sku }}</span></td>
+                <td><span class="pill {{ m.tipo }}">{{ m.get_tipo_display }}</span></td>
+                <td class="num">{{ m.stock_anterior }}</td>
+                <td class="num"><strong>{{ m.cantidad }}</strong></td>
+                <td class="num"><strong>{{ m.stock_nuevo }}</strong></td>
+                <td>{{ m.usuario.nombre_completo|default:"Sistema" }}</td>
+                <td>{{ m.observacion|default:"—" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty"><h3>Sin movimientos</h3><p>Registra una entrada, salida o ajuste.</p></div>
+    {% endif %}
+  </div>
+{% endblock %}

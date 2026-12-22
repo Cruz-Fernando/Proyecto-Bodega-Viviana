@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Reportes — bodega{% endblock %}
+{% block page_title %}Reportes y balances{% endblock %}
+{% block page_sub %}Desempeño por vendedor, empresas clientes y facturación{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-secondary" href="{% url 'agenda:exportar_facturas_csv' %}">Exportar facturas CSV</a>
+  <a class="btn btn-secondary" href="{% url 'inventario:exportar_csv' %}">Exportar inventario CSV</a>
+{% endblock %}
+
+{% block content %}
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total facturado</div>
+      <div class="kpi-value">${{ total_facturado|floatformat:0|intcomma }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Cobrado</div>
+      <div class="kpi-value" style="color:var(--ok);">${{ total_pagado|floatformat:0|intcomma }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Por cobrar</div>
+      <div class="kpi-value" style="color:var(--warn);">${{ total_por_cobrar|floatformat:0|intcomma }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Entregas completadas</div>
+      <div class="kpi-value">{{ total_entregas }}</div>
+      <div class="kpi-foot">{{ entregas_programadas }} programada(s)</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <article class="panel">
+      <div class="panel-header"><h2 class="panel-title">Facturación por empresa cliente</h2></div>
+      <div class="panel-body">
+        {% for item in top_empresas %}
+          <div class="rank-row">
+            <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ item.nombre }}</strong>
+            <div class="rank-track"><div class="rank-fill" style="width:{{ item.pct }}%;"></div></div>
+            <span class="num"><strong>${{ item.total|floatformat:0|intcomma }}</strong></span>
+          </div>
+        {% empty %}
+          <p class="sub">Sin datos aún.</p>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="panel-header"><h2 class="panel-title">Facturación por vendedor</h2></div>
+      <div class="panel-body">
+        {% for item in top_vendedores %}
+          <div class="rank-row">
+            <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ item.nombre }}</strong>
+            <div class="rank-track"><div class="rank-fill pet" style="width:{{ item.pct }}%;"></div></div>
+            <span class="num"><strong>${{ item.total|floatformat:0|intcomma }}</strong></span>
+          </div>
+        {% empty %}
+          <p class="sub">Sin datos aún.</p>
+        {% endfor %}
+      </div>
+    </article>
+  </div>
+{% endblock %}

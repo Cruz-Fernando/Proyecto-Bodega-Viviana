@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Despacho #{{ despacho.pk }} — bodega{% endblock %}
+{% block page_title %}{{ despacho.cliente.nombre }}{% endblock %}
+{% block page_sub %}{{ despacho.get_tipo_display }} · {{ despacho.fecha|date:"l d \d\e F \d\e Y" }} ({{ despacho.hora_inicio|time:"H:i" }}–{{ despacho.hora_fin|time:"H:i" }}){% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-secondary" href="{% url 'agenda:calendario' %}?fecha={{ despacho.fecha|date:'Y-m-d' }}">← Calendario</a>
+  <a class="btn btn-secondary" href="{% url 'agenda:comprobante' despacho.pk %}" target="_blank">Imprimir factura</a>
+{% endblock %}
+
+{% block content %}
+  <div class="grid-asymmetric">
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Detalle de productos</h2>
+        <span class="pill {% if despacho.esta_atrasada %}atrasada{% else %}{{ despacho.estado }}{% endif %}">
+          {% if despacho.esta_atrasada %}Atrasada{% else %}{{ despacho.get_estado_display }}{% endif %}
+        </span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" style="min-width:520px;">
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Línea</th>
+              <th class="num">Cant.</th>
+              <th class="num">Precio</th>
+              <th class="num">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for it in despacho.items.all %}
+              <tr>
+                <td><strong>{{ it.producto.nombre }}</strong><span class="sub">{{ it.producto.sku }}</span></td>
+                <td><span class="pill {{ it.producto.categoria.linea }}">{{ it.producto.categoria.get_linea_display }}</span></td>
+                <td class="num">{{ it.cantidad }} {{ it.producto.unidad }}</td>
+                <td class="num">${{ it.precio_unitario|floatformat:0|intcomma }}</td>
+                <td class="num"><strong>${{ it.subtotal|floatformat:0|intcomma }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="panel-body" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border-subtle);">
+        <span class="sub">{% if despacho.stock_descontado %}Stock ya descontado del inventario{% else %}El stock se descuenta al marcar como entregada{% endif %}</span>
+        <strong style="font-size:20px;">Total: ${{ despacho.total_items|floatformat:0|intcomma }}</strong>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">Logística y facturación</h2></div>
+        <div class="panel-body" style="display:flex;flex-direction:column;gap:8px;">
+          <div><strong>Vendedor:</strong> {{ despacho.vendedor.nombre_completo }}</div>
+          <div><strong>Dirección:</strong> {{ despacho.direccion_entrega|default:"—" }}</div>
+          {% if despacho.observaciones %}<div><strong>Notas:</strong> {{ despacho.observaciones }}</div>{% endif %}
+          {% if despacho.motivo_cancelacion %}<div style="color:var(--danger);"><strong>Motivo cancelación:</strong> {{ despacho.motivo_cancelacion }}</div>{% endif %}
+          {% if factura %}
+            <hr style="border:none;border-top:1px solid var(--border-subtle);width:100%;">
+            <div><strong>Factura:</strong> <span class="sku-tag">{{ factura.numero }}</span></div>
+            <div><strong>Estado:</strong> <span class="pill {{ factura.estado }}">{{ factura.get_estado_display }}</span></div>
+            <div><strong>Medio de pago:</strong> {{ factura.get_medio_pago_display }}</div>
+            <div><strong>Fecha entrega:</strong> {{ factura.fecha_entrega|date:"d M Y" }}</div>
+            {% if puede_facturar %}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+                <a class="btn btn-secondary btn-sm" href="{% url 'agenda:factura_editar' factura.pk %}">Editar factura</a>
+                {% if factura.estado != 'pagada' and factura.estado != 'anulada' %}
+                  <form method="post" action="{% url 'agenda:factura_pagada' factura.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{% url 'agenda:detalle' despacho.pk %}">
+                    <button class="btn btn-primary btn-sm" type="submit">Marcar pagada</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endif %}
+          {% endif %}
+        </div>
+      </div>
+
+      {% if puede_gestionar and despacho.estado == 'programada' %}
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">Acciones del despacho</h2></div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:10px;">
+            <form method="post" action="{% url 'agenda:completar' despacho.pk %}">
+              {% csrf_token %}
+              <button class="btn btn-primary" type="submit" style="width:100%;">✓ Marcar entregada y descontar stock</button>
+            </form>
+            <form method="post" action="{% url 'agenda:cancelar' despacho.pk %}" style="display:flex;gap:8px;">
+              {% csrf_token %}
+              <input type="text" name="motivo" placeholder="Motivo de cancelación" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg);">
+              <button class="btn btn-danger btn-sm" type="submit">Cancelar</button>
+            </form>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

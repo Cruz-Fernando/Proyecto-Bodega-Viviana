@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Usuarios — bodega{% endblock %}
+{% block page_title %}Usuarios{% endblock %}
+{% block page_sub %}Administra cuentas y asigna roles (Administrador, Vendedor u otros){% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-secondary" href="{% url 'usuarios:roles_lista' %}">Roles y permisos</a>
+  <a class="btn btn-primary" href="{% url 'usuarios:usuario_nuevo' %}">+ Nuevo usuario</a>
+{% endblock %}
+
+{% block content %}
+  <div class="panel">
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Usuario</th>
+            <th>Rol</th>
+            <th>Teléfono</th>
+            <th>Estado</th>
+            <th class="num">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in usuarios %}
+            <tr>
+              <td>
+                <strong>{{ u.nombre_completo }}</strong>
+                <span class="sub">{{ u.email|default:"Sin correo" }}</span>
+              </td>
+              <td><span class="sku-tag">{{ u.username }}</span></td>
+              <td><span class="pill {% if u.es_administrador %}alimentos{% else %}emitida{% endif %}">{{ u.id_rol.nombre_rol }}</span></td>
+              <td>{{ u.telefono|default:"—" }}</td>
+              <td><span class="pill {{ u.estado }}">{{ u.get_estado_display }}</span></td>
+              <td>
+                <div class="actions-inline">
+                  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:usuario_editar' u.pk %}">Editar</a>
+                  {% if u != request.user %}
+                    <a class="btn btn-danger btn-sm" href="{% url 'usuarios:usuario_eliminar' u.pk %}">Eliminar</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

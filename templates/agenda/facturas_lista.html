@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Facturación — bodega{% endblock %}
+{% block page_title %}Facturación y cobros{% endblock %}
+{% block page_sub %}Facturas por empresa cliente, productos, fechas de entrega y estado de pago{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-secondary" href="{% url 'agenda:exportar_facturas_csv' %}">Exportar CSV</a>
+  {% if user.puede.agendar_venta %}
+    <a class="btn btn-primary" href="{% url 'agenda:agendar' %}">+ Nueva venta / factura</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+    <div class="kpi-card">
+      <div class="kpi-label">Total facturado</div>
+      <div class="kpi-value">${{ total_facturado|floatformat:0|intcomma }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Cobrado (Pagadas)</div>
+      <div class="kpi-value" style="color:var(--ok);">${{ total_cobrado|floatformat:0|intcomma }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Por cobrar</div>
+      <div class="kpi-value" style="color:var(--warn);">${{ total_pendiente|floatformat:0|intcomma }}</div>
+      <div class="kpi-foot">{{ count_pendientes }} factura(s) pendiente/emitida</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <form class="toolbar" method="get">
+      <input class="grow" type="search" name="q" value="{{ q }}" placeholder="Buscar factura, empresa cliente o producto...">
+      <select name="estado">
+        <option value="">Todos los estados</option>
+        <option value="pendiente" {% if estado_sel == 'pendiente' %}selected{% endif %}>Pendiente</option>
+        <option value="emitida" {% if estado_sel == 'emitida' %}selected{% endif %}>Emitida</option>
+        <option value="pagada" {% if estado_sel == 'pagada' %}selected{% endif %}>Pagada</option>
+        <option value="anulada" {% if estado_sel == 'anulada' %}selected{% endif %}>Anulada</option>
+      </select>
+      <button class="btn btn-secondary" type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    {% if facturas %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Factura</th>
+              <th>Empresa cliente</th>
+              <th>Productos</th>
+              <th>Fecha entrega</th>
+              <th>Pago</th>
+              <th>Estado</th>
+              <th class="num">Total</th>
+              <th class="num">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in facturas %}
+              <tr>
+                <td><a href="{% url 'agenda:detalle' f.despacho.pk %}"><span class="sku-tag">{{ f.numero }}</span></a></td>
+                <td>
+                  <strong>{{ f.cliente.nombre }}</strong>
+                  <span class="sub">Vend: {{ f.despacho.vendedor.nombre_completo }}</span>
+                </td>
+                <td>
+                  {% for it in f.despacho.items.all %}
+                    <div style="font-size:12.5px;"><strong>{{ it.cantidad }}×</strong> {{ it.producto.nombre }}</div>
+                  {% endfor %}
+                </td>
+                <td style="white-space:nowrap;">
+                  <strong>{{ f.fecha_entrega|date:"d M Y" }}</strong>
+                  <span class="sub">{{ f.despacho.get_estado_display }}</span>
+                </td>
+                <td>{{ f.get_medio_pago_display }}</td>
+                <td><span class="pill {{ f.estado }}">{{ f.get_estado_display }}</span></td>
+                <td class="num"><strong>${{ f.total|floatformat:0|intcomma }}</strong></td>
+                <td>
+                  <div class="actions-inline">
+                    {% if f.estado != 'pagada' and f.estado != 'anulada' %}
+                      <form method="post" action="{% url 'agenda:factura_pagada' f.pk %}">
+                        {% csrf_token %}
+                        <button class="btn btn-primary btn-sm" type="submit">Pagada</button>
+                      </form>
+                    {% endif %}
+                    <a class="btn btn-secondary btn-sm" href="{% url 'agenda:comprobante' f.despacho.pk %}" target="_blank">PDF</a>
+                    <a class="btn btn-secondary btn-sm" href="{% url 'agenda:factura_editar' f.pk %}">Editar</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty"><h3>Sin facturas</h3><p>Al agendar una venta se genera su factura automáticamente.</p></div>
+    {% endif %}
+  </div>
+{% endblock %}

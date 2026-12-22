@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ cliente.nombre }} — bodega{% endblock %}
+{% block page_title %}{{ cliente.nombre }}{% endblock %}
+{% block page_sub %}{{ cliente.get_tipo_display }} · {{ cliente.ciudad }} · {{ cliente.nit|default:"Sin NIT" }}{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-secondary" href="{% url 'clientes:editar' cliente.pk %}">Editar</a>
+  {% if user.puede.agendar_venta %}
+    <a class="btn btn-primary" href="{% url 'agenda:agendar' %}?cliente={{ cliente.pk }}">+ Agendar venta</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="kpi-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+    <div class="kpi-card">
+      <div class="kpi-label">Total facturado</div>
+      <div class="kpi-value">${{ total_facturado|floatformat:0|intcomma }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Por cobrar</div>
+      <div class="kpi-value">${{ por_cobrar|floatformat:0|intcomma }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Entregas registradas</div>
+      <div class="kpi-value">{{ despachos|length }}</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h2 class="panel-title">Datos de contacto y recepción</h2></div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div><strong>Contacto:</strong> {{ cliente.contacto|default:"—" }}</div>
+        <div><strong>Teléfono:</strong> {{ cliente.telefono|default:"—" }}</div>
+        <div><strong>Correo:</strong> {{ cliente.correo|default:"—" }}</div>
+        <div><strong>Dirección:</strong> {{ cliente.direccion|default:"—" }}</div>
+        {% if cliente.notas %}<div class="span-2"><strong>Notas:</strong> {{ cliente.notas }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><h2 class="panel-title">Historial de despachos y facturas</h2></div>
+    {% if despachos %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Fecha entrega</th>
+              <th>Tipo</th>
+              <th>Vendedor</th>
+              <th>Estado</th>
+              <th>Factura</th>
+              <th class="num">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in despachos %}
+              <tr>
+                <td><a href="{% url 'agenda:detalle' d.pk %}"><strong>{{ d.fecha|date:"d M Y" }}</strong></a><span class="sub">{{ d.hora_inicio|time:"H:i" }}–{{ d.hora_fin|time:"H:i" }}</span></td>
+                <td>{{ d.get_tipo_display }}</td>
+                <td>{{ d.vendedor.nombre_completo }}</td>
+                <td><span class="pill {% if d.esta_atrasada %}atrasada{% else %}{{ d.estado }}{% endif %}">{% if d.esta_atrasada %}Atrasada{% else %}{{ d.get_estado_display }}{% endif %}</span></td>
+                <td>
+                  {% with f=d.factura_principal %}
+                    {% if f %}<span class="sku-tag">{{ f.numero }}</span> <span class="pill {{ f.estado }}">{{ f.get_estado_display }}</span>{% else %}—{% endif %}
+                  {% endwith %}
+                </td>
+                <td class="num"><strong>${{ d.total_items|floatformat:0|intcomma }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty"><h3>Sin entregas aún</h3><p>Agenda la primera venta para esta empresa.</p></div>
+    {% endif %}
+  </div>
+{% endblock %}

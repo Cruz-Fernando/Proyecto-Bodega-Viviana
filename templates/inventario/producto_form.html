@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} — bodega{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block page_sub %}Los cambios de stock quedan registrados en el Kardex{% endblock %}
+
+{% block content %}
+  <div class="panel form-card">
+    <div class="panel-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-grid">
+          {% for field in form %}
+            <div class="field {% if field.name == 'nombre' %}span-2{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {{ field.errors }}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="form-actions">
+          <a class="btn btn-secondary" href="{% url 'inventario:productos' %}">Cancelar</a>
+          <button class="btn btn-primary" type="submit">Guardar producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

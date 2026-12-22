@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Roles y permisos — bodega{% endblock %}
+{% block page_title %}Roles y permisos{% endblock %}
+{% block page_sub %}Define qué módulos puede usar cada rol del sistema{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-secondary" href="{% url 'usuarios:usuarios_lista' %}">Ver usuarios</a>
+  <a class="btn btn-primary" href="{% url 'usuarios:rol_nuevo' %}">+ Nuevo rol</a>
+{% endblock %}
+
+{% block content %}
+  <div class="grid-2">
+    {% for r in roles %}
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">{{ r.nombre_rol }}</h2>
+            <span class="sub">{{ r.usuarios.count }} usuario(s) asignado(s)</span>
+          </div>
+          <div class="actions-inline">
+            <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:rol_editar' r.pk %}">Configurar</a>
+            {% if not r.es_administrador %}
+              <a class="btn btn-danger btn-sm" href="{% url 'usuarios:rol_eliminar' r.pk %}">Eliminar</a>
+            {% endif %}
+          </div>
+        </div>
+        <div class="panel-body">
+          <p style="margin:0 0 12px;color:var(--text-muted);">{{ r.descripcion|default:"Rol personalizado" }}</p>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            {% if r.es_administrador %}
+              <span class="pill ok">Control total + Usuarios y roles</span>
+            {% endif %}
+            {% for m in r.modulos_detalle %}
+              <span class="pill alimentos">{{ m.nombre }}</span>
+            {% empty %}
+              <span class="pill inactivo">Sin módulos habilitados</span>
+            {% endfor %}
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% endblock %}

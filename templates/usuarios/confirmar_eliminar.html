@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} — bodega{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block content %}
+  <div class="panel form-card" style="max-width:520px;">
+    <div class="panel-body">
+      <p style="font-size:15px;">{{ mensaje }}</p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-actions">
+          <a class="btn btn-secondary" href="{% url volver_url %}">Cancelar</a>
+          <button class="btn btn-danger" type="submit">Confirmar eliminación</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

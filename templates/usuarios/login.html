@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ingresar — bodega</title>
+  <title>Ingresar — Nutri Bolt</title>
   <script>
     (function () {
       var t = null;
@@ -15,23 +15,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/bodega.css' %}?v=2.0">
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+  <link rel="stylesheet" href="{% static 'css/bodega.css' %}?v=2.1">
   <script src="{% static 'js/bodega.js' %}?v=2.0" defer></script>
 </head>
 <body class="login-body">
   <main class="login-card">
-    <div class="login-brand">
-      <div class="login-brand-icon" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-          <path d="m3.3 7 8.7 5 8.7-5" />
-          <path d="M12 22V12" />
-        </svg>
+    <div class="login-logo-header">
+      <div class="login-logo-box">
+        <img src="{% static 'img/nutribolt-logo.png' %}" alt="Nutri Bolt">
       </div>
-      <div>
-        <h1>bodega</h1>
-        <p>Alimentos y Productos para Mascotas</p>
-      </div>
+      <p class="login-logo-caption"><strong>Nutri Bolt</strong> · Alimentos y Productos para Mascotas</p>
     </div>
 
     {% if messages %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Respaldos y exportación — Nutri Bolt{% endblock %}
+{% block page_title %}Respaldos y exportación{% endblock %}
+{% block page_sub %}Descarga copias completas o tablas individuales en Excel (.xlsx) o CSV{% endblock %}
+
+{% block content %}
+  <div class="grid-2" style="margin-bottom:20px;">
+    <article class="panel" style="border-top:4px solid var(--accent);margin-bottom:0;">
+      <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <span class="pill ok">Respaldo 1 · Excel</span>
+          <h2 style="margin:8px 0 4px;font-family:var(--font-marca);font-size:20px;">Respaldo completo (.xlsx)</h2>
+          <p style="margin:0;color:var(--text-muted);font-size:13.5px;">
+            Genera un libro de Excel con <strong>7 hojas formateadas</strong> (Productos, Categorías, Kardex, Empresas Clientes, Despachos y Agenda, Facturas y Usuarios).
+          </p>
+        </div>
+        <div style="margin-top:auto;">
+          <a class="btn btn-primary" href="{% url 'usuarios:respaldo_excel' %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Descargar respaldo Excel</span>
+          </a>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel" style="border-top:4px solid var(--mascota);margin-bottom:0;">
+      <div class="panel-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <span class="pill mascotas">Respaldo 2 · CSV</span>
+          <h2 style="margin:8px 0 4px;font-family:var(--font-marca);font-size:20px;">Respaldo completo (.zip CSV)</h2>
+          <p style="margin:0;color:var(--text-muted);font-size:13.5px;">
+            Genera un archivo comprimido <strong>.zip</strong> con los <strong>7 archivos CSV</strong> en UTF-8 con BOM (compatible con Excel, Google Sheets y scripts).
+          </p>
+        </div>
+        <div style="margin-top:auto;">
+          <a class="btn btn-pet" href="{% url 'usuarios:respaldo_csv_zip' %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Descargar respaldo CSV (.zip)</span>
+          </a>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Exportar por módulo</h2>
+      <span class="sub">Fecha del corte: {{ hoy|date:"d M Y" }} · {{ total_usuarios }} usuario(s)</span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Módulo / Tabla</th>
+            <th class="num">Registros</th>
+            <th class="num">Descargar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in modulos_info %}
+            <tr>
+              <td><strong>{{ m.nombre }}</strong></td>
+              <td class="num"><strong>{{ m.total }}</strong></td>
+              <td>
+                <div class="actions-inline">
+                  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' m.clave 'csv' %}">CSV</a>
+                  <a class="btn btn-primary btn-sm" href="{% url 'usuarios:exportar_modulo' m.clave 'excel' %}">Excel (.xlsx)</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

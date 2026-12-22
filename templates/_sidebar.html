@@ -1,14 +1,10 @@
-<aside class="sidebar" id="sidebar" aria-label="Menú principal">
+{% load static %}<aside class="sidebar" id="sidebar" aria-label="Menú principal">
   <a href="{% url 'usuarios:dashboard' %}" class="brand">
-    <div class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-        <path d="m3.3 7 8.7 5 8.7-5" />
-        <path d="M12 22V12" />
-      </svg>
+    <div class="brand-mark brand-mark-img">
+      <img src="{% static 'img/nutribolt-emblema.png' %}" alt="Nutri Bolt" width="44" height="44">
     </div>
     <div>
-      <span class="brand-name">bodega</span>
+      <span class="brand-name">Nutri Bolt</span>
       <span class="brand-sub">Alimentos y mascotas</span>
     </div>
   </a>
@@ -81,6 +77,10 @@
         <a class="nav-link {% if pagina == 'roles' %}active{% endif %}" href="{% url 'usuarios:roles_lista' %}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span>Roles y permisos</span>
+        </a>
+        <a class="nav-link {% if pagina == 'respaldos' %}active{% endif %}" href="{% url 'usuarios:respaldos' %}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Respaldos</span>
         </a>
       {% endif %}
     {% endif %}

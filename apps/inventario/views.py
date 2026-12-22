@@ -204,7 +204,7 @@ def lista_categorias(request):
 @modulo_requerido("inventario_ver", "inventario_gestion")
 def exportar_csv(request):
     response = HttpResponse(content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = 'attachment; filename="bodega-inventario.csv"'
+    response["Content-Disposition"] = 'attachment; filename="nutri-bolt-inventario.csv"'
     response.write("\ufeff")
     writer = csv.writer(response, delimiter=";")
     writer.writerow(["SKU", "Línea", "Producto", "Categoría", "Stock", "Stock Mín.", "Unidad", "Precio Mayorista", "Valor Total", "Proveedor", "Ubicación", "Estado"])

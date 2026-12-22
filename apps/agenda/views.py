@@ -353,7 +353,7 @@ def factura_marcar_pagada(request, pk):
 @modulo_requerido("facturacion")
 def exportar_facturas_csv(request):
     response = HttpResponse(content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = 'attachment; filename="bodega-facturacion.csv"'
+    response["Content-Disposition"] = 'attachment; filename="nutri-bolt-facturacion.csv"'
     response.write("\ufeff")
     writer = csv.writer(response, delimiter=";")
     writer.writerow(["Factura", "Empresa Cliente", "Productos", "Fecha Emisión", "Fecha Entrega", "Medio Pago", "Estado Factura", "Total"])

@@ -1,12 +1,15 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Reportes — bodega{% endblock %}
+{% block title %}Reportes — Nutri Bolt{% endblock %}
 {% block page_title %}Reportes y balances{% endblock %}
 {% block page_sub %}Desempeño por vendedor, empresas clientes y facturación{% endblock %}
 
 {% block topbar_actions %}
-  <a class="btn btn-secondary" href="{% url 'agenda:exportar_facturas_csv' %}">Exportar facturas CSV</a>
-  <a class="btn btn-secondary" href="{% url 'inventario:exportar_csv' %}">Exportar inventario CSV</a>
+  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' 'facturas' 'excel' %}">Facturas Excel</a>
+  {% if user.es_administrador %}
+    <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:respaldo_csv_zip' %}">Respaldo CSV (.zip)</a>
+    <a class="btn btn-primary btn-sm" href="{% url 'usuarios:respaldo_excel' %}">Respaldo Excel</a>
+  {% endif %}
 {% endblock %}
 
 {% block content %}

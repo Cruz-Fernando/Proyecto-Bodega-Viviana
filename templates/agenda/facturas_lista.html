@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Facturación — bodega{% endblock %}
+{% block title %}Facturación — Nutri Bolt{% endblock %}
 {% block page_title %}Facturación y cobros{% endblock %}
 {% block page_sub %}Facturas por empresa cliente, productos, fechas de entrega y estado de pago{% endblock %}
 
 {% block topbar_actions %}
-  <a class="btn btn-secondary" href="{% url 'agenda:exportar_facturas_csv' %}">Exportar CSV</a>
+  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' 'facturas' 'csv' %}">CSV</a>
+  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' 'facturas' 'excel' %}">Excel</a>
   {% if user.puede.agendar_venta %}
     <a class="btn btn-primary" href="{% url 'agenda:agendar' %}">+ Nueva venta / factura</a>
   {% endif %}

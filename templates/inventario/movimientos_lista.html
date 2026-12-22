@@ -1,9 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Kardex y movimientos — bodega{% endblock %}
+{% block title %}Kardex y movimientos — Nutri Bolt{% endblock %}
 {% block page_title %}Kardex / Movimientos{% endblock %}
 {% block page_sub %}Entradas, salidas y ajustes de existencias{% endblock %}
 
 {% block topbar_actions %}
+  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' 'kardex' 'csv' %}">CSV</a>
+  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' 'kardex' 'excel' %}">Excel</a>
   <a class="btn btn-primary" href="{% url 'inventario:movimiento_nuevo' %}">+ Registrar movimiento</a>
 {% endblock %}
 

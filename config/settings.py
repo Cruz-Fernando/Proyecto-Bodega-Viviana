@@ -108,7 +108,7 @@ def _pg_options(sslmode="require"):
         "connect_timeout": 10,
         "pool": {
             "min_size": 1,
-            "max_size": 5,
+            "max_size": 4,
             "timeout": 15,
             "max_idle": 300,
             "check": comprobar_conexion,

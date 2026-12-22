@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Despacho #{{ despacho.pk }} — bodega{% endblock %}
+{% block title %}Despacho #{{ despacho.pk }} — Nutri Bolt{% endblock %}
 {% block page_title %}{{ despacho.cliente.nombre }}{% endblock %}
 {% block page_sub %}{{ despacho.get_tipo_display }} · {{ despacho.fecha|date:"l d \d\e F \d\e Y" }} ({{ despacho.hora_inicio|time:"H:i" }}–{{ despacho.hora_fin|time:"H:i" }}){% endblock %}
 

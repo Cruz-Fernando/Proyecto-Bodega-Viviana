@@ -1,4 +1,4 @@
-"""Rutas principales de bodega."""
+"""Rutas principales de Nutri Bolt."""
 
 from django.contrib import admin
 from django.http import JsonResponse
@@ -7,7 +7,7 @@ from django.views.generic import RedirectView
 
 
 def healthcheck(_request):
-    return JsonResponse({"status": "ok", "app": "bodega"})
+    return JsonResponse({"status": "ok", "app": "Nutri Bolt"})
 
 
 urlpatterns = [

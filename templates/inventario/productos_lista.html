@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Inventario — bodega{% endblock %}
+{% block title %}Inventario — Nutri Bolt{% endblock %}
 {% block page_title %}Inventario{% endblock %}
 {% block page_sub %}Catálogo de alimentos y productos para mascotas{% endblock %}
 
 {% block topbar_actions %}
-  <a class="btn btn-secondary" href="{% url 'inventario:exportar_csv' %}">CSV</a>
+  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' 'productos' 'csv' %}">CSV</a>
+  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' 'productos' 'excel' %}">Excel</a>
   {% if puede_gestionar %}
     <a class="btn btn-secondary" href="{% url 'inventario:movimiento_nuevo' %}">+ Movimiento</a>
     <a class="btn btn-primary" href="{% url 'inventario:producto_nuevo' %}">+ Nuevo producto</a>

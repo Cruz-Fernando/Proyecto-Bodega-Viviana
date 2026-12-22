@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Empresas clientes — bodega{% endblock %}
+{% block title %}Empresas clientes — Nutri Bolt{% endblock %}
 {% block page_title %}Empresas clientes{% endblock %}
 {% block page_sub %}Supermercados, franquicias, minimarkets y veterinarias a las que vendes{% endblock %}
 
 {% block topbar_actions %}
+  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' 'clientes' 'csv' %}">CSV</a>
+  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' 'clientes' 'excel' %}">Excel</a>
   <a class="btn btn-primary" href="{% url 'clientes:nuevo' %}">+ Nueva empresa</a>
 {% endblock %}
 

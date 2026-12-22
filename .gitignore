@@ -6,4 +6,5 @@ venv/
 .venv/
 staticfiles/
 media/
+.vscode/
 .DS_Store

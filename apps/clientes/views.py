@@ -1,8 +1,12 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, DecimalField, IntegerField, OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 
+from apps.agenda.models import DespachoVenta, Factura
 from apps.usuarios.permissions import modulo_requerido
 
 from .forms import EmpresaClienteForm
@@ -15,9 +19,27 @@ def lista_clientes(request):
     q = (request.GET.get("q") or "").strip()
     tipo = (request.GET.get("tipo") or "").strip()
 
+    despachos_sq = (
+        DespachoVenta.objects.filter(cliente_id=OuterRef("pk"))
+        .exclude(estado="cancelada")
+        .values("cliente_id")
+        .annotate(cnt=Count("pk"))
+        .values("cnt")[:1]
+    )
+    facturado_sq = (
+        Factura.objects.filter(cliente_id=OuterRef("pk"))
+        .exclude(estado="anulada")
+        .values("cliente_id")
+        .annotate(tot=Sum("total"))
+        .values("tot")[:1]
+    )
+
     clientes = EmpresaCliente.objects.annotate(
-        total_despachos=Count("despachos", filter=~Q(despachos__estado="cancelada")),
-        total_facturado=Sum("facturas__total"),
+        total_despachos=Coalesce(Subquery(despachos_sq, output_field=IntegerField()), Value(0)),
+        total_facturado=Coalesce(
+            Subquery(facturado_sq, output_field=DecimalField(max_digits=14, decimal_places=2)),
+            Value(Decimal("0.00")),
+        ),
     )
     if q:
         clientes = clientes.filter(
@@ -83,8 +105,9 @@ def cliente_detalle(request, pk):
         .order_by("-fecha", "-hora_inicio")
     )
     facturas = cliente.facturas.select_related("despacho").order_by("-fecha_emision", "-pk")
-    total_facturado = sum(f.total for f in facturas)
-    por_cobrar = sum(f.total for f in facturas if f.estado != "pagada")
+    facturas_validas = [f for f in facturas if f.estado != "anulada"]
+    total_facturado = sum((f.total for f in facturas_validas), Decimal("0.00"))
+    por_cobrar = sum((f.total for f in facturas_validas if f.estado != "pagada"), Decimal("0.00"))
     return render(
         request,
         "clientes/cliente_detalle.html",

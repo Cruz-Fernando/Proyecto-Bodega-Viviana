@@ -16,16 +16,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
-  <link rel="stylesheet" href="{% static 'css/bodega.css' %}?v=2.1">
-  <script src="{% static 'js/bodega.js' %}?v=2.0" defer></script>
+  <link rel="stylesheet" href="{% static 'css/bodega.css' %}?v=2.2">
+  <script src="{% static 'js/bodega.js' %}?v=2.2" defer></script>
+  <script>document.documentElement.classList.add('nb-splash-on');</script>
 </head>
 <body class="login-body">
+  {% include "_splash.html" %}
   <main class="login-card">
     <div class="login-logo-header">
-      <div class="login-logo-box">
-        <img src="{% static 'img/nutribolt-logo.png' %}" alt="Nutri Bolt">
-      </div>
-      <p class="login-logo-caption"><strong>Nutri Bolt</strong> · Alimentos y Productos para Mascotas</p>
+      <img class="login-logo-img nb-logo-dia" src="{% static 'img/nutribolt-logo.png' %}" alt="Nutri Bolt">
+      <img class="login-logo-img nb-logo-noche" src="{% static 'img/nutribolt-logo-dark.png' %}" alt="Nutri Bolt">
+      <p class="login-logo-caption">Alimentos y Productos para Mascotas</p>
     </div>
 
     {% if messages %}

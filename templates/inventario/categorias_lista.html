@@ -14,6 +14,13 @@
         {{ form.descripcion }}
         <button class="btn btn-primary" type="submit">Agregar</button>
       </form>
+      {% if form.errors %}
+        <div class="alert error" style="margin-top:12px;">
+          {% for field, errs in form.errors.items %}
+            {{ errs|join:", " }}
+          {% endfor %}
+        </div>
+      {% endif %}
     </div>
   </div>
 

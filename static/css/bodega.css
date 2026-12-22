@@ -1007,15 +1007,21 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
   color: var(--text);
 }
 
+/* Logos transparentes según modo día / noche (sin fondo blanco) */
+.nb-logo-noche { display: none !important; }
+[data-tema="noche"] .nb-logo-dia { display: none !important; }
+[data-tema="noche"] .nb-logo-noche { display: block !important; }
+
 .brand-mark-img {
-  width: 48px;
-  height: 48px;
-  padding: 3px;
-  background: linear-gradient(145deg, #ffffff 0%, #f1f7f1 100%);
-  border: 1.5px solid rgba(250, 204, 21, 0.55);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  border-radius: 14px;
-  overflow: hidden;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4));
 }
 .brand-mark-img img {
   width: 100%;
@@ -1024,7 +1030,8 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
   display: block;
 }
 .brand:hover .brand-mark-img {
-  transform: scale(1.06) rotate(-2deg);
+  transform: scale(1.08) rotate(-2deg);
+  filter: drop-shadow(0 6px 14px rgba(250, 204, 21, 0.35));
 }
 
 .login-logo-header {
@@ -1034,35 +1041,117 @@ table.data-table tbody tr:last-child td { border-bottom: none; }
   text-align: center;
   margin-bottom: 22px;
 }
-.login-logo-box {
+.login-logo-img {
   width: 100%;
-  padding: 16px 20px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, #ffffff 0%, #f4f8f3 100%);
-  border: 1px solid #d9e4d7;
-  box-shadow: 0 4px 16px rgba(18, 64, 38, 0.08);
-  display: grid;
-  place-items: center;
-}
-.login-logo-box img {
-  width: 100%;
-  max-width: 260px;
+  max-width: 270px;
   height: auto;
   display: block;
+  filter: drop-shadow(0 8px 18px rgba(18, 64, 38, 0.16));
   transition: transform 0.3s var(--ease-spring);
 }
-.login-logo-box:hover img {
-  transform: scale(1.025);
+[data-tema="noche"] .login-logo-img {
+  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.55));
+}
+.login-logo-img:hover {
+  transform: scale(1.03);
 }
 .login-logo-caption {
-  margin: 11px 0 0;
+  margin: 10px 0 0;
   font-size: 13px;
+  font-weight: 600;
   color: var(--text-muted);
+  letter-spacing: 0.01em;
 }
-.login-logo-caption strong {
-  color: var(--text);
-  font-family: var(--font-marca);
-  font-size: 14.5px;
+
+/* ---------- Pantalla de carga (Splash 1.5s con zoom del logo) ---------- */
+@keyframes nbZoomLogo {
+  0%   { opacity: 0; transform: scale(0.62); }
+  42%  { opacity: 1; transform: scale(1.07); }
+  75%  { opacity: 1; transform: scale(0.98); }
+  100% { opacity: 1; transform: scale(1.02); }
+}
+
+@keyframes nbGlowPulse {
+  0%, 100% { transform: scale(0.88); opacity: 0.45; }
+  50%      { transform: scale(1.16); opacity: 0.8; }
+}
+
+@keyframes nbBarFill {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
+
+.nb-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  place-items: center;
+  background: radial-gradient(circle at center, var(--surface) 0%, var(--bg) 72%);
+  transition: opacity 0.42s ease, visibility 0.42s ease;
+}
+html.nb-splash-on .nb-splash {
+  display: grid;
+}
+.nb-splash.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.nb-splash__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px;
+}
+.nb-splash__glow {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(21, 128, 61, 0.25) 0%, rgba(234, 179, 8, 0.14) 45%, transparent 72%);
+  filter: blur(22px);
+  z-index: 0;
+  animation: nbGlowPulse 1.6s ease-in-out infinite;
+}
+.nb-splash__logo {
+  position: relative;
+  z-index: 1;
+  width: min(300px, 72vw);
+  height: auto;
+  filter: drop-shadow(0 12px 28px rgba(18, 64, 38, 0.22));
+  animation: nbZoomLogo 1.5s var(--ease-spring) forwards;
+}
+[data-tema="noche"] .nb-splash__logo {
+  filter: drop-shadow(0 14px 32px rgba(0, 0, 0, 0.65));
+}
+.nb-splash__bar {
+  position: relative;
+  z-index: 1;
+  width: 190px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.nb-splash__bar span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), #eab308, var(--mascota));
+  animation: nbBarFill 1.5s ease-out forwards;
+}
+.nb-splash__text {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
 }
 
 /* ---------- Printable Invoice ---------- */

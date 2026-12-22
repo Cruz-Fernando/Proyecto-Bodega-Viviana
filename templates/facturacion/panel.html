@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Facturación — Nutri Bolt{% endblock %}
+{% block page_title %}Facturación y cobros{% endblock %}
+{% block page_sub %}Facturas por empresa cliente, fechas de venta, fechas de cobro y recordatorios{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' 'facturas' 'csv' %}">CSV</a>
+  <a class="btn btn-secondary btn-sm" href="{% url 'usuarios:exportar_modulo' 'facturas' 'excel' %}">Excel</a>
+  <a class="btn btn-secondary" href="{% url 'facturacion:recordatorio_nuevo' %}">+ Recordatorio</a>
+  {% if user.puede.agendar_venta %}
+    <a class="btn btn-primary" href="{% url 'agenda:agendar' %}">+ Nueva venta / factura</a>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  {% include "facturacion/_tabs.html" %}
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total facturado</div>
+      <div class="kpi-value">${{ total_facturado|floatformat:0|intcomma }}</div>
+      <div class="kpi-foot">Sin incluir facturas anuladas</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Cobrado (Pagadas)</div>
+      <div class="kpi-value" style="color:var(--ok);">${{ total_cobrado|floatformat:0|intcomma }}</div>
+      <div class="kpi-foot">Ingresos confirmados</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Por cobrar</div>
+      <div class="kpi-value" style="color:var(--warn);">${{ total_por_cobrar|floatformat:0|intcomma }}</div>
+      <div class="kpi-foot">{{ count_pendientes }} factura(s) pendiente/emitida</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Recordatorios urgentes</div>
+      <div class="kpi-value" style="color:{% if rec_urgentes %}var(--danger){% else %}var(--ok){% endif %};">{{ rec_urgentes }}</div>
+      <div class="kpi-foot">{{ rec_vencidos }} vencido(s) · {{ rec_hoy }} hoy · {{ rec_proximos }} en 7 días</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <form class="toolbar" method="get">
+      <input class="grow" type="search" name="q" value="{{ q }}" placeholder="Buscar empresa cliente, NIT, factura o producto...">
+      <select name="estado">
+        <option value="">Todos los estados</option>
+        <option value="pendiente" {% if estado_sel == 'pendiente' %}selected{% endif %}>Pendiente</option>
+        <option value="emitida" {% if estado_sel == 'emitida' %}selected{% endif %}>Emitida</option>
+        <option value="pagada" {% if estado_sel == 'pagada' %}selected{% endif %}>Pagada</option>
+        <option value="anulada" {% if estado_sel == 'anulada' %}selected{% endif %}>Anulada</option>
+      </select>
+      <input type="date" name="desde" value="{{ desde }}" title="Fecha de venta desde">
+      <input type="date" name="hasta" value="{{ hasta }}" title="Fecha de venta hasta">
+      <button class="btn btn-secondary" type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    {% if facturas %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Factura</th>
+              <th>Empresa cliente</th>
+              <th>Productos</th>
+              <th>Fecha venta</th>
+              <th>Fecha entrega / cobro</th>
+              <th>Pago</th>
+              <th>Estado</th>
+              <th class="num">Total</th>
+              <th class="num">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in facturas %}
+              <tr>
+                <td><a href="{% url 'agenda:detalle' f.despacho.pk %}"><span class="sku-tag">{{ f.numero }}</span></a></td>
+                <td>
+                  <a href="{% url 'clientes:detalle' f.cliente.pk %}"><strong>{{ f.cliente.nombre }}</strong></a>
+                  <span class="sub">{{ f.cliente.nit|default:"Sin NIT" }} · {{ f.despacho.vendedor.nombre_completo }}</span>
+                </td>
+                <td>
+                  {% for it in f.despacho.items.all %}
+                    <div style="font-size:12.5px;"><strong>{{ it.cantidad }}×</strong> {{ it.producto.nombre }}</div>
+                  {% endfor %}
+                </td>
+                <td style="white-space:nowrap;">{{ f.fecha_emision|date:"d M Y" }}</td>
+                <td style="white-space:nowrap;">
+                  <strong>{{ f.fecha_entrega|date:"d M Y" }}</strong>
+                  <span class="sub">{{ f.despacho.get_estado_display }}</span>
+                </td>
+                <td>{{ f.get_medio_pago_display }}</td>
+                <td><span class="pill {{ f.estado }}">{{ f.get_estado_display }}</span></td>
+                <td class="num"><strong>${{ f.total|floatformat:0|intcomma }}</strong></td>
+                <td>
+                  <div class="actions-inline">
+                    <a class="btn btn-secondary btn-sm" href="{% url 'facturacion:recordatorio_nuevo' %}?factura={{ f.pk }}" title="Crear recordatorio de cobro">Recordar</a>
+                    {% if f.estado != 'pagada' and f.estado != 'anulada' %}
+                      <form method="post" action="{% url 'agenda:factura_pagada' f.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{% url 'facturacion:facturas' %}">
+                        <button class="btn btn-primary btn-sm" type="submit">Pagada</button>
+                      </form>
+                    {% endif %}
+                    <a class="btn btn-secondary btn-sm" href="{% url 'agenda:comprobante' f.despacho.pk %}" target="_blank">PDF</a>
+                    <a class="btn btn-secondary btn-sm" href="{% url 'agenda:factura_editar' f.pk %}">Editar</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty"><h3>Sin facturas</h3><p>Al agendar una venta se genera su factura automáticamente.</p></div>
+    {% endif %}
+  </div>
+{% endblock %}

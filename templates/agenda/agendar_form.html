@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load l10n %}
 {% block title %}Agendar venta / entrega — Nutri Bolt{% endblock %}
 {% block page_title %}Agendar venta / entrega{% endblock %}
 {% block page_sub %}Programa el día para vender o despachar productos a una empresa y genera su factura{% endblock %}
@@ -80,7 +81,7 @@
             <select name="item_producto" required>
               <option value="">Selecciona un producto...</option>
               {% for p in productos %}
-                <option value="{{ p.pk }}" data-precio="{{ p.precio_venta }}">
+                <option value="{{ p.pk }}" data-precio="{{ p.precio_venta|unlocalize }}">
                   {{ p.nombre }} ({{ p.sku }}) — stock: {{ p.stock }} {{ p.unidad }}
                 </option>
               {% endfor %}

@@ -1,0 +1,9 @@
+<div class="filter-pills" style="margin-bottom:16px;">
+  <a class="fpill {% if tab == 'facturas' %}active{% endif %}" href="{% url 'facturacion:facturas' %}">
+    Facturas emitidas ({{ count_pendientes }} por cobrar)
+  </a>
+  <a class="fpill mascotas {% if tab == 'recordatorios' %}active{% endif %}" href="{% url 'facturacion:recordatorios' %}">
+    Recordatorios de cobro y venta{% if rec_urgentes %} · {{ rec_urgentes }} urgente{{ rec_urgentes|pluralize }}{% endif %}
+  </a>
+  <a class="fpill" href="{% url 'facturacion:recordatorio_nuevo' %}">+ Crear recordatorio</a>
+</div>

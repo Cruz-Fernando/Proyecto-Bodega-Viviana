@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }} — Nutri Bolt{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block page_sub %}Programa fechas de cobro, fechas de venta y avisos por empresa cliente{% endblock %}
+
+{% block content %}
+  {% include "facturacion/_tabs.html" %}
+
+  <div class="panel form-card">
+    <div class="panel-body">
+      <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert error" style="margin-bottom:14px;">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="form-grid">
+          {% for field in form %}
+            <div class="field {% if field.name == 'titulo' or field.name == 'nota' %}span-2{% endif %}">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {{ field.errors }}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="form-actions">
+          <a class="btn btn-secondary" href="{% url 'facturacion:recordatorios' %}">Cancelar</a>
+          <button class="btn btn-primary" type="submit">Guardar recordatorio</button>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

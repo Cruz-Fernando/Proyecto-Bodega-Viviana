@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Recordatorios de cobro y venta — Nutri Bolt{% endblock %}
+{% block page_title %}Recordatorios de facturación{% endblock %}
+{% block page_sub %}Fechas de cobro, fechas de venta y avisos por WhatsApp para cada empresa cliente{% endblock %}
+
+{% block topbar_actions %}
+  <a class="btn btn-secondary btn-sm" href="{% url 'facturacion:recordatorios_csv' %}">CSV</a>
+  <a class="btn btn-secondary btn-sm" href="{% url 'facturacion:recordatorios_excel' %}">Excel</a>
+  <a class="btn btn-primary" href="{% url 'facturacion:recordatorio_nuevo' %}">+ Nuevo recordatorio</a>
+{% endblock %}
+
+{% block content %}
+  {% include "facturacion/_tabs.html" %}
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Vencidos</div>
+      <div class="kpi-value" style="color:var(--danger);">{{ rec_vencidos }}</div>
+      <div class="kpi-foot"><a href="?filtro=vencidos">Ver vencidos →</a></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Vencen hoy</div>
+      <div class="kpi-value" style="color:var(--warn);">{{ rec_hoy }}</div>
+      <div class="kpi-foot"><a href="?filtro=hoy">Ver los de hoy →</a></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Próximos 7 días</div>
+      <div class="kpi-value">{{ rec_proximos }}</div>
+      <div class="kpi-foot"><a href="?filtro=proximos">Ver agenda próxima →</a></div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Por cobrar (facturas)</div>
+      <div class="kpi-value">${{ total_por_cobrar|floatformat:0|intcomma }}</div>
+      <div class="kpi-foot">{{ count_pendientes }} factura(s) abierta(s)</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <form class="toolbar" method="get">
+      <input class="grow" type="search" name="q" value="{{ q }}" placeholder="Buscar empresa, concepto, factura o nota...">
+      <select name="filtro">
+        <option value="">Todos los estados</option>
+        <option value="vencidos" {% if filtro_sel == 'vencidos' %}selected{% endif %}>Vencidos</option>
+        <option value="hoy" {% if filtro_sel == 'hoy' %}selected{% endif %}>Vencen hoy</option>
+        <option value="proximos" {% if filtro_sel == 'proximos' %}selected{% endif %}>Próximos 7 días</option>
+        <option value="pendiente" {% if filtro_sel == 'pendiente' %}selected{% endif %}>Pendiente</option>
+        <option value="avisado" {% if filtro_sel == 'avisado' %}selected{% endif %}>Avisado</option>
+        <option value="cobrado" {% if filtro_sel == 'cobrado' %}selected{% endif %}>Cobrado / Completado</option>
+      </select>
+      <select name="tipo">
+        <option value="">Todos los tipos</option>
+        <option value="cobro" {% if tipo_sel == 'cobro' %}selected{% endif %}>Fecha de cobro</option>
+        <option value="venta" {% if tipo_sel == 'venta' %}selected{% endif %}>Fecha de venta</option>
+        <option value="seguimiento" {% if tipo_sel == 'seguimiento' %}selected{% endif %}>Seguimiento factura</option>
+      </select>
+      <button class="btn btn-secondary" type="submit">Filtrar</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    {% if recordatorios %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Empresa cliente</th>
+              <th>Tipo / Concepto</th>
+              <th>Fecha venta</th>
+              <th>Fecha cobro / aviso</th>
+              <th class="num">Monto</th>
+              <th>Estado</th>
+              <th class="num">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recordatorios %}
+              <tr>
+                <td>
+                  <a href="{% url 'clientes:detalle' r.cliente.pk %}"><strong>{{ r.cliente.nombre }}</strong></a>
+                  <span class="sub">{{ r.cliente.telefono|default:"Sin teléfono" }}{% if r.factura %} · {{ r.factura.numero }}{% endif %}</span>
+                </td>
+                <td>
+                  <span class="pill {% if r.tipo == 'venta' %}alimentos{% else %}mascotas{% endif %}">{{ r.get_tipo_display }}</span>
+                  <strong style="display:block;margin-top:3px;">{{ r.titulo }}</strong>
+                  {% if r.nota %}<span class="sub">{{ r.nota }}</span>{% endif %}
+                </td>
+                <td style="white-space:nowrap;">{{ r.fecha_venta|date:"d M Y"|default:"—" }}</td>
+                <td style="white-space:nowrap;">
+                  <strong>{{ r.fecha_cobro|date:"d M Y" }}</strong>
+                  <span class="sub">{{ r.get_medio_pago_display }} · Prioridad {{ r.get_prioridad_display }}</span>
+                </td>
+                <td class="num"><strong>{% if r.monto %}${{ r.monto|floatformat:0|intcomma }}{% else %}—{% endif %}</strong></td>
+                <td>
+                  <span class="pill {% if r.situacion == 'vencido' %}atrasada{% elif r.situacion == 'hoy' %}pendiente{% elif r.situacion == 'cobrado' %}pagada{% elif r.situacion == 'avisado' %}emitida{% elif r.situacion == 'cancelado' %}anulada{% else %}pendiente{% endif %}">
+                    {{ r.situacion_label }}
+                  </span>
+                </td>
+                <td>
+                  <div class="actions-inline">
+                    {% if r.whatsapp_url and r.esta_activo %}
+                      <a class="btn btn-secondary btn-sm" href="{{ r.whatsapp_url }}" target="_blank" rel="noopener" title="Enviar recordatorio por WhatsApp">WhatsApp</a>
+                    {% endif %}
+                    {% if r.esta_activo and r.estado == 'pendiente' %}
+                      <form method="post" action="{% url 'facturacion:recordatorio_estado' r.pk 'avisado' %}">
+                        {% csrf_token %}
+                        <button class="btn btn-secondary btn-sm" type="submit">Avisado</button>
+                      </form>
+                    {% endif %}
+                    {% if r.esta_activo %}
+                      <form method="post" action="{% url 'facturacion:recordatorio_estado' r.pk 'cobrado' %}">
+                        {% csrf_token %}
+                        <button class="btn btn-primary btn-sm" type="submit">Cobrado</button>
+                      </form>
+                    {% endif %}
+                    <a class="btn btn-secondary btn-sm" href="{% url 'facturacion:recordatorio_editar' r.pk %}">Editar</a>
+                    <a class="btn btn-danger btn-sm" href="{% url 'facturacion:recordatorio_eliminar' r.pk %}">Eliminar</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty">
+        <h3>Sin recordatorios</h3>
+        <p>Crea recordatorios de fechas de cobro o fechas de venta para tus empresas clientes.</p>
+        <br>
+        <a class="btn btn-primary" href="{% url 'facturacion:recordatorio_nuevo' %}">+ Crear recordatorio</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

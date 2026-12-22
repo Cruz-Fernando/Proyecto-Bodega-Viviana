@@ -52,14 +52,19 @@ def _escribir_hoja(ws, encabezados, filas):
             for col_idx in range(1, len(encabezados) + 1):
                 ws.cell(row=r_idx, column=col_idx).fill = ZEBRA_FILL
 
-    # Ajuste automático de ancho de columnas
+    # Ajuste automático de ancho de columnas y formato moneda en columnas de precio/valor/total
     for col_idx, enc in enumerate(encabezados, start=1):
+        enc_lower = str(enc).lower()
+        es_moneda = any(k in enc_lower for k in ("precio", "valor", "total"))
         max_len = len(str(enc))
         for row in ws.iter_rows(min_row=2, max_row=ws.max_row, min_col=col_idx, max_col=col_idx):
-            txt = str(row[0].value or "")
+            cell = row[0]
+            if es_moneda and isinstance(cell.value, (int, float)):
+                cell.number_format = '"$"#,##0.00'
+            txt = str(cell.value or "")
             if len(txt) > max_len:
                 max_len = len(txt)
-        ws.column_dimensions[get_column_letter(col_idx)].width = min(48, max(12, max_len + 3))
+        ws.column_dimensions[get_column_letter(col_idx)].width = min(48, max(12, max_len + 4))
 
 
 def _csv_bytes(encabezados, filas):
@@ -158,6 +163,24 @@ def _dataset_usuarios():
     return "Usuarios y Roles", enc, filas
 
 
+def _dataset_recordatorios():
+    from apps.facturacion.models import RecordatorioFacturacion
+    enc = ["Empresa Cliente", "NIT", "Factura", "Tipo", "Concepto", "Fecha Venta", "Fecha Cobro", "Monto", "Medio Pago", "Prioridad", "Estado", "Nota"]
+    filas = [
+        [
+            r.cliente.nombre, r.cliente.nit,
+            r.factura.numero if r.factura_id else "",
+            r.get_tipo_display(), r.titulo,
+            r.fecha_venta.isoformat() if r.fecha_venta else "",
+            r.fecha_cobro.isoformat(), r.monto,
+            r.get_medio_pago_display(), r.get_prioridad_display(),
+            r.situacion_label, r.nota,
+        ]
+        for r in RecordatorioFacturacion.objects.select_related("cliente", "factura")
+    ]
+    return "Recordatorios", enc, filas
+
+
 DATASETS = {
     "productos": (_dataset_productos, ("inventario_ver", "inventario_gestion"), "Inventario"),
     "categorias": (_dataset_categorias, ("inventario_gestion",), "Categorías"),
@@ -165,6 +188,7 @@ DATASETS = {
     "clientes": (_dataset_clientes, ("clientes",), "Empresas clientes"),
     "despachos": (_dataset_despachos, ("calendario", "agendar_venta"), "Agenda y despachos"),
     "facturas": (_dataset_facturas, ("facturacion",), "Facturación"),
+    "recordatorios": (_dataset_recordatorios, ("facturacion",), "Recordatorios de cobro"),
 }
 
 
@@ -195,6 +219,7 @@ def _responder_csv(nombre_archivo, enc, filas):
 @login_required
 @rol_requerido("administrador")
 def centro_respaldos(request):
+    from apps.facturacion.models import RecordatorioFacturacion
     modulos_info = [
         {"clave": "productos", "nombre": "Inventario de productos", "total": Producto.objects.filter(activo=True).count()},
         {"clave": "categorias", "nombre": "Categorías (Alimentos / Mascotas)", "total": Categoria.objects.count()},
@@ -202,6 +227,7 @@ def centro_respaldos(request):
         {"clave": "clientes", "nombre": "Empresas clientes", "total": EmpresaCliente.objects.count()},
         {"clave": "despachos", "nombre": "Despachos y agenda", "total": DespachoVenta.objects.count()},
         {"clave": "facturas", "nombre": "Facturas y cobros", "total": Factura.objects.count()},
+        {"clave": "recordatorios", "nombre": "Recordatorios de cobro y venta", "total": RecordatorioFacturacion.objects.count()},
     ]
     return render(
         request,
@@ -226,6 +252,7 @@ def respaldo_completo_excel(request):
         _dataset_clientes(),
         _dataset_despachos(),
         _dataset_facturas(),
+        _dataset_recordatorios(),
         _dataset_usuarios(),
     ]
     return _responder_excel(f"nutri-bolt-respaldo-{fecha}.xlsx", hojas)
@@ -242,7 +269,8 @@ def respaldo_completo_csv_zip(request):
         ("04_empresas_clientes.csv", _dataset_clientes()),
         ("05_despachos_agenda.csv", _dataset_despachos()),
         ("06_facturas.csv", _dataset_facturas()),
-        ("07_usuarios_roles.csv", _dataset_usuarios()),
+        ("07_recordatorios_cobro.csv", _dataset_recordatorios()),
+        ("08_usuarios_roles.csv", _dataset_usuarios()),
     ]
     bio = io.BytesIO()
     with zipfile.ZipFile(bio, "w", zipfile.ZIP_DEFLATED) as zf:

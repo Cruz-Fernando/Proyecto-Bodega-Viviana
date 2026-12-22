@@ -134,6 +134,38 @@
     });
   }
 
+  // Pantalla de carga inicial con zoom del logo (mínimo 1.55 s)
+  function iniciarSplash() {
+    const splash = document.getElementById("nb-splash");
+    if (!splash || !document.documentElement.classList.contains("nb-splash-on")) return;
+    const minMs = 1550;
+    const inicio = performance.now();
+    let oculto = false;
+
+    function ocultar() {
+      if (oculto) return;
+      oculto = true;
+      splash.classList.add("is-done");
+      setTimeout(function () {
+        document.documentElement.classList.remove("nb-splash-on");
+        splash.remove();
+      }, 450);
+    }
+
+    function intentar() {
+      const restante = Math.max(0, minMs - (performance.now() - inicio));
+      setTimeout(ocultar, restante);
+    }
+
+    if (document.readyState === "complete") {
+      intentar();
+    } else {
+      window.addEventListener("load", intentar, { once: true });
+    }
+    // Failsafe para que nunca bloquee la pantalla
+    setTimeout(ocultar, 2600);
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     const actual = document.documentElement.getAttribute("data-tema") || "dia";
     document.querySelectorAll("[data-set-tema]").forEach(function (btn) {
@@ -141,6 +173,7 @@
       btn.addEventListener("click", function () { setTema(btn.dataset.setTema); });
     });
 
+    iniciarSplash();
     activarBarraCarga();
     iniciarAlertas();
     iniciarToggleClave();

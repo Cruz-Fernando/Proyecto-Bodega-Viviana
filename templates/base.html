@@ -18,10 +18,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
-  <link rel="stylesheet" href="{% static 'css/bodega.css' %}?v=2.1">
-  <script src="{% static 'js/bodega.js' %}?v=2.0" defer></script>
+  <link rel="stylesheet" href="{% static 'css/bodega.css' %}?v=2.2">
+  <script src="{% static 'js/bodega.js' %}?v=2.2" defer></script>
+  <script>
+    (function () {
+      try {
+        var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        var esReload = nav && nav.type === 'reload';
+        if (!sessionStorage.getItem('nb-splash-visto') || esReload) {
+          document.documentElement.classList.add('nb-splash-on');
+          sessionStorage.setItem('nb-splash-visto', '1');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
+  {% include "_splash.html" %}
   <div class="nav-progress" id="nav-progress" aria-hidden="true"></div>
   <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
   <div class="app-shell">

@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import F, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from apps.agenda.models import DespachoVenta, Factura
 from apps.clientes.models import EmpresaCliente
@@ -22,7 +23,10 @@ def login_view(request):
     if request.method == "POST" and form.is_valid():
         login(request, form.get_user())
         messages.success(request, f"Bienvenido, {form.get_user()}.")
-        return redirect(request.GET.get("next") or "usuarios:dashboard")
+        next_url = request.GET.get("next", "")
+        if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+            return redirect(next_url)
+        return redirect("usuarios:dashboard")
     return render(request, "usuarios/login.html", {"form": form})
 
 
@@ -37,18 +41,20 @@ def logout_view(request):
 def dashboard(request):
     hoy = timezone.localdate()
 
-    productos_activos = Producto.objects.filter(activo=True)
-    total_skus = productos_activos.count()
-    total_unidades = productos_activos.aggregate(t=Sum("stock"))["t"] or 0
+    productos_activos = list(Producto.objects.filter(activo=True).select_related("categoria"))
+    total_skus = len(productos_activos)
+    total_unidades = sum(p.stock for p in productos_activos)
     valor_inventario = sum(p.valor_total for p in productos_activos)
-    alertas = list(
-        productos_activos.filter(stock__lte=F("stock_minimo")).select_related("categoria").order_by("stock")[:6]
+    alertas_todas = sorted(
+        [p for p in productos_activos if p.stock <= p.stock_minimo],
+        key=lambda p: p.stock,
     )
-    total_alertas = productos_activos.filter(stock__lte=F("stock_minimo")).count()
+    total_alertas = len(alertas_todas)
+    alertas = alertas_todas[:6]
 
-    # Alimentos vs Mascotas
+    # Alimentos vs Mascotas (sin consultas duplicadas)
     def _resumen_linea(linea):
-        qs = [p for p in productos_activos.select_related("categoria") if p.categoria.linea == linea]
+        qs = [p for p in productos_activos if p.categoria.linea == linea]
         return {
             "skus": len(qs),
             "unidades": sum(p.stock for p in qs),
@@ -134,9 +140,15 @@ def usuario_editar(request, pk):
     usuario = get_object_or_404(Usuario, pk=pk)
     form = UsuarioEditarForm(request.POST or None, instance=usuario)
     if request.method == "POST" and form.is_valid():
-        form.save()
-        messages.success(request, f"Usuario «{usuario.username}» actualizado.")
-        return redirect("usuarios:usuarios_lista")
+        if usuario == request.user and (
+            form.cleaned_data.get("estado") != "activo"
+            or not form.cleaned_data.get("id_rol").es_administrador
+        ):
+            messages.error(request, "No puedes desactivar tu propia cuenta ni quitarte el rol Administrador.")
+        else:
+            form.save()
+            messages.success(request, f"Usuario «{usuario.username}» actualizado.")
+            return redirect("usuarios:usuarios_lista")
     return render(
         request,
         "usuarios/usuario_form.html",

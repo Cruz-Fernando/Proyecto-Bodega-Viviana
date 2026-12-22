@@ -9,6 +9,7 @@ from django.db.models import Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from apps.inventario.models import MovimientoInventario, Producto
 from apps.usuarios.models import Usuario
@@ -37,10 +38,14 @@ def _descontar_stock_despacho(despacho, usuario):
     if despacho.stock_descontado:
         return True, ""
     items = list(despacho.items.select_related("producto"))
+    # Verificar stock acumulado por producto (evita sobreventa si un SKU se repite)
+    requerido_por_prod = {}
     for item in items:
-        prod = Producto.objects.select_for_update().get(pk=item.producto_id)
-        if item.cantidad > prod.stock:
-            return False, f"Stock insuficiente para «{prod.nombre}» (disponible: {prod.stock} {prod.unidad}, requerido: {item.cantidad})."
+        requerido_por_prod[item.producto_id] = requerido_por_prod.get(item.producto_id, 0) + item.cantidad
+    for prod_id, qty_total in requerido_por_prod.items():
+        prod = Producto.objects.select_for_update().get(pk=prod_id)
+        if qty_total > prod.stock:
+            return False, f"Stock insuficiente para «{prod.nombre}» (disponible: {prod.stock} {prod.unidad}, requerido: {qty_total})."
     for item in items:
         prod = Producto.objects.select_for_update().get(pk=item.producto_id)
         prev = prod.stock
@@ -288,38 +293,7 @@ def comprobante_view(request, pk):
 @login_required
 @modulo_requerido("facturacion")
 def facturas_lista(request):
-    estado = (request.GET.get("estado") or "").strip()
-    q = (request.GET.get("q") or "").strip()
-
-    facturas = Factura.objects.select_related("cliente", "despacho", "despacho__vendedor").prefetch_related("despacho__items__producto")
-    if estado in ("pendiente", "emitida", "pagada", "anulada"):
-        facturas = facturas.filter(estado=estado)
-    if q:
-        facturas = facturas.filter(
-            Q(numero__icontains=q)
-            | Q(cliente__nombre__icontains=q)
-            | Q(despacho__items__producto__nombre__icontains=q)
-        ).distinct()
-
-    todas = Factura.objects.exclude(estado="anulada")
-    total_facturado = todas.aggregate(t=Sum("total"))["t"] or Decimal("0.00")
-    total_cobrado = todas.filter(estado="pagada").aggregate(t=Sum("total"))["t"] or Decimal("0.00")
-    total_pendiente = todas.filter(estado__in=["pendiente", "emitida"]).aggregate(t=Sum("total"))["t"] or Decimal("0.00")
-
-    return render(
-        request,
-        "agenda/facturas_lista.html",
-        {
-            "pagina": "facturas",
-            "facturas": facturas,
-            "estado_sel": estado,
-            "q": q,
-            "total_facturado": total_facturado,
-            "total_cobrado": total_cobrado,
-            "total_pendiente": total_pendiente,
-            "count_pendientes": todas.filter(estado__in=["pendiente", "emitida"]).count(),
-        },
-    )
+    return redirect("facturacion:facturas")
 
 
 @login_required
@@ -346,7 +320,10 @@ def factura_marcar_pagada(request, pk):
         factura.estado = "pagada"
         factura.save(update_fields=["estado"])
         messages.success(request, f"Factura {factura.numero} marcada como pagada.")
-    return redirect(request.POST.get("next") or "agenda:facturas")
+    next_url = request.POST.get("next", "")
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect("agenda:facturas")
 
 
 @login_required

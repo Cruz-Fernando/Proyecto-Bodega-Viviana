@@ -211,6 +211,41 @@ class Command(BaseCommand):
                     notas=obs,
                 )
 
+        # 7. Recordatorios de facturación (solo si aún no existen)
+        from apps.facturacion.models import RecordatorioFacturacion
+        if not RecordatorioFacturacion.objects.exists():
+            hoy = timezone.localdate()
+            for fac in Factura.objects.exclude(estado="pagada").select_related("cliente")[:3]:
+                offset = -1 if fac.estado == "pendiente" else 0
+                RecordatorioFacturacion.objects.create(
+                    cliente=fac.cliente,
+                    factura=fac,
+                    tipo="cobro",
+                    titulo=f"Cobro factura {fac.numero}",
+                    fecha_venta=fac.fecha_emision,
+                    fecha_cobro=hoy + timedelta(days=offset),
+                    monto=fac.total,
+                    medio_pago=fac.medio_pago,
+                    prioridad="alta",
+                    estado="pendiente",
+                    nota="Confirmar comprobante de pago con tesorería.",
+                    creado_por=admin_user,
+                )
+            if "Supermercado El Ahorro" in clientes:
+                RecordatorioFacturacion.objects.create(
+                    cliente=clientes["Supermercado El Ahorro"],
+                    tipo="venta",
+                    titulo="Reposición mensual alimentos y granos",
+                    fecha_venta=hoy + timedelta(days=4),
+                    fecha_cobro=hoy + timedelta(days=4),
+                    monto=Decimal("450000.00"),
+                    medio_pago="TRANSFERENCIA",
+                    prioridad="media",
+                    estado="pendiente",
+                    nota="Llamar a Marta Gómez para confirmar cantidades.",
+                    creado_por=vend1,
+                )
+
         self.stdout.write(self.style.SUCCESS("Datos demo cargados correctamente."))
         self.stdout.write("  Admin:    admin / admin123")
         self.stdout.write("  Vendedor: vendedor / vendedor123")
